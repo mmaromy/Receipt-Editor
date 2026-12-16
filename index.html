@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt Editor By Romy</title>
+<style>
+:root{--bg:#f5f6f7;--panel:#fff;--ink:#1a2229;--muted:#6b7782;--line:#e3e7ea;--accent:#0b6e4f;--accent-ink:#fff;--warn:#b3401a;--paper:#fdfdfb;--r:10px}
+@media (prefers-color-scheme:dark){:root{--bg:#14181c;--panel:#1c2227;--ink:#e8edf2;--muted:#8f9ca8;--line:#2c353d;--accent:#3fb98a;--accent-ink:#06261a;--warn:#ff9d7a}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{max-width:1040px;margin:0 auto;padding:14px 16px 2px;display:flex;gap:12px;justify-content:space-between;align-items:center}
+h1{font-size:18px;font-weight:650;margin:0}
+header p{display:none}
+#lang{width:auto;min-height:34px;padding:4px 8px;font-size:13px}
+main{max-width:1040px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:14px;grid-template-columns:1fr}
+.side{order:-1;position:sticky;top:0;z-index:5;align-self:start;max-height:44vh;overflow:auto;background:var(--bg);padding:6px 0;display:grid;gap:8px}
+@media(min-width:820px){main{grid-template-columns:1fr 360px}.side{order:0;top:12px;max-height:calc(100vh - 24px)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.card h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 8px}
+.bar{display:flex;gap:8px;align-items:center}
+.bar .grow{flex:1}
+#status{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:1.2em}
+#status.err{color:var(--warn)}
+/* editor sections */
+#edit>details{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin-bottom:8px;overflow:hidden}
+summary{cursor:pointer;font-weight:600;padding:13px 14px;display:flex;justify-content:space-between;align-items:center;list-style:none;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:7px;height:7px;border-right:1.6px solid var(--muted);border-bottom:1.6px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+details[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.body{padding:14px;display:grid;gap:14px}
+.stack{display:grid;gap:14px}
+details.adv{border-top:1px solid var(--line);margin:2px -14px -14px;background:transparent}
+details.adv>summary{font-weight:500;font-size:13.5px;color:var(--muted);padding:11px 14px}
+details.adv[open]>summary{border-bottom:0}
+details.adv>.body{padding-top:2px}
+.f label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.line{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.line>input,.line>textarea,.line>select{flex:1 1 150px;min-width:0}
+.line>input[type=datetime-local]{flex:1 1 220px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:40px;width:100%}
+textarea{resize:vertical}
+input[type=range]{padding:0;min-height:30px;border:0;background:transparent;accent-color:var(--accent)}
+input[type=checkbox]{width:auto;min-height:0;accent-color:var(--accent)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.box{border:1px solid var(--line);border-radius:8px;padding:10px;display:grid;gap:8px;background:var(--bg)}
+button{font:inherit;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--warn);background:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:38px;padding:0 10px;background:var(--panel);color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.seg svg{width:16px;height:16px;display:block;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.paper-wrap{background:var(--bg);border-radius:8px;padding:12px;overflow-x:auto}
+#paper{width:calc(32ch + 32px);margin:0 auto;background:var(--paper);color:#111;padding:14px 16px 18px;font:13px/19.5px "Courier New",ui-monospace,monospace;white-space:pre;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+#paper .b{font-weight:700}
+#paper canvas{display:block;max-width:100%;image-rendering:pixelated}
+#paper .dragrow{cursor:grab;touch-action:none}
+#paper .dragrow:hover{outline:1px dashed #888}
+#paper .dragrow.drag{cursor:grabbing;outline:1px dashed #1a73e8}
+#paper canvas.logo{cursor:grab;touch-action:none;outline-offset:2px}
+#paper canvas.logo:hover{outline:1px dashed #888}
+#paper canvas.logo.drag{cursor:grabbing;outline:1px dashed #1a73e8}
+.blk{border:1px solid var(--line);border-radius:var(--r);margin:6px 0;background:var(--panel)}
+.blk>summary{display:flex;gap:6px;align-items:center;padding:6px 8px;cursor:pointer;list-style:none}
+.blk>summary::-webkit-details-marker{display:none}
+.blk .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blk .h{cursor:grab;padding:0 4px;color:var(--muted);user-select:none}
+.blk>summary button{padding:2px 8px}
+.blk>.body{padding:8px 10px;display:grid;gap:8px}
+.blk.over{outline:2px dashed var(--accent)}
+.irow{display:grid;grid-template-columns:2fr 1fr 1.3fr auto auto auto;gap:4px}
+.irow input{min-width:0}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 data-t="Receipt editor by Romy">Receipt editor by Romyromi24</h1>
+    <p data-t="Edit the fields, check the preview, then print over Bluetooth.">Edit the fields, check the preview, then print over Bluetooth.</p>
+  </div>
+  <select id="lang" aria-label="Language"><option value="id">Bahasa Indonesia</option><option value="en">English</option></select>
+</header>
+<main>
+  <div id="edit"></div>
+  <aside class="side">
+    <div class="card">
+      <div class="bar">
+        <button id="connect" class="primary grow" data-t="Connect">Connect</button>
+        <button id="print" class="grow" disabled data-t="Print">Print</button>
+        <button id="disconnect" disabled data-t="Disconnect">Disconnect</button>
+      </div>
+      <div id="status" role="status"></div>
+    </div>
+    <div class="card">
+      <h2 data-t="Preview (58 mm)">Preview (58 mm)</h2>
+      <div class="paper-wrap"><div id="paper"></div></div>
+      <div class="bar" style="margin-top:8px"><button id="xpdf" class="grow" type="button">PDF</button><button id="xdocx" class="grow" type="button">DOCX</button><button id="ximp" class="grow" type="button" data-t="Import">Import</button></div>
+      <div class="bar" id="impbar" style="margin-top:8px" hidden><span class="hint grow" id="impname" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button id="impback" type="button" data-t="Back to receipt">Back to receipt</button></div>
+      <input type="file" id="impfile" hidden accept="application/pdf,.pdf,image/*">
+    </div>
+  </aside>
+</main>
+
+<script>
+let W=32;   // columns per line (build() briefly changes it while it lays out a section in another font size)
+const WB=42, ESC=0x1B, GS=0x1D;   // WB = columns when the printer uses its small Font B
+const $=id=>document.getElementById(id);
+const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=tr(txt);return e};
+const nowStr=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,19)};
+
+/* ---------- State (saved in this browser) ---------- */
+const LAB_ID={shift:"Shift",trans:"No. Trans",dt:"Waktu",pump:"Pulau/Pompa",product:"Nama Produk",price:"Harga/Liter",vol:"Volume (L)",total:"Total Harga",op:"Operator"};
+const LAB_EN={shift:"Shift",trans:"No. Trans",dt:"Date",pump:"Island/Pump",product:"Product",price:"Price/Liter",vol:"Volume (L)",total:"Total",op:"Operator"};
+// Row order for the Shift/No. Trans/Date block (B) and the transaction details (C).
+// Standard rows are strings; extra rows are objects {lab,v,r,a,b} (r = value flush right).
+const STD={ordB:["shift","trans","dt"],ordC:["pump","product","price","vol","total","op"]};
+function fixOrd(){
+  for(const k in STD){
+    if(!Array.isArray(st[k]))st[k]=[];
+    st[k]=st[k].filter(e=>(e&&typeof e==="object")||STD[k].includes(e));
+    STD[k].forEach(id=>{if(!st[k].includes(id))st[k].push(id)});
+    st[k].forEach(e=>{if(typeof e==="object"){e.lab=e.lab||"";e.v=e.v==null?"":e.v;e.a=e.a||"l";e.b=e.b?1:0;e.r=e.r?1:0;e.sp=e.sp?1:0;e.n=Math.max(1,Math.min(5,Math.round(+e.n)||1))}});
+  }
+}
+const DEF=()=>({
+  ordB:STD.ordB.slice(), ordC:STD.ordC.slice(),
+  lang:"id", lab:{...LAB_ID},
+  top:1, bottom:4, gap:0, dash:true, sep:{A:{on:true,x:0},B:{on:true,x:0},C:{on:true,x:0},E:{on:true,x:0}}, lh:30, sp:0, br:{A:1,B:1,C:1,F:1}, ls:{A:0,B:0,C:0,E:0,F:0}, enf:true,
+  szB:0, szC:0, szE:0, dp:"-", dlen:32, dB:0, dUp:0, dDn:0, fTop:0, fBot:0, dsz:"auto", ssz:"auto", shx:{A:null,B:null,C:null,E:null,F:null},   // font size of B / C / E sections; divider pattern, length, bold; fine spacing in dots
+  logo:{a:"c",w:240,t:128,d:"0",x:null,sa:0,sb:0},
+  name:{v:"SAMPLE FUEL STATION",a:"c",b:1,sz:0},
+  code:{v:"0000001",a:"c",b:1,sz:0},
+  addr:{v:"123 Example Street\nSample Town",a:"c",b:0,one:false,sz:0,nw:false,ml:0,mr:0,fit:false,fs:24,ls:0,rl:0,rr:0,ff:"s"},
+  phone:{v:"0000-000-0000",a:"c",b:0,sz:0},
+  shift:{v:"1",a:"l",b:0,sep:null}, trans:{v:"1000001",a:"l",b:0,x:null,x1:null,sep:null}, dt:{v:"",a:"l",b:0,sep:null}, same:false, dtsec:false, dtx:"", dtf:0, dtl:"", colon:true,
+  det:{a:"l",b:0,totalB:1,pump:"1",product:"UNLEADED 95",price:"10000",vol:"5.00",total:"",auto:true,op:"SHIFT 1",cur:"Rp.",dec:0,pad:11,lr:true},
+  pay:{v:"CASH",a:"l",b:1},
+  foot:{v:"Struk contoh.\nTerima kasih atas kunjungan Anda.",a:"c",b:0,sz:0},
+  extras:[], custom:false, blocks:[]
+});
+function merge(t,s){for(const k in s){if(Array.isArray(s[k]))t[k]=s[k];else if(s[k]&&typeof s[k]==="object"&&t[k]&&typeof t[k]==="object")merge(t[k],s[k]);else if(k in t)t[k]=s[k]}}
+let st=DEF();
+try{merge(st,JSON.parse(localStorage.getItem("rcpt-state")||"{}"))}catch(e){}
+st.dt.v=nowStr();
+const save=()=>{try{localStorage.setItem("rcpt-state",JSON.stringify(st))}catch(e){}syncTpl()};
+
+/* ---------- Templates: 5 slots kept in this browser; slot 1 starts as the current SPBU receipt ---------- */
+const TPL_N=5;
+let tpls=(()=>{
+  try{const a=JSON.parse(localStorage.getItem("rcpt-templates"));if(Array.isArray(a)&&a.length===TPL_N)return a}catch(e){}
+  const a=Array(TPL_N).fill(null);
+  a[0]={name:"SPBU",state:JSON.parse(JSON.stringify(st)),logo:null};
+  try{a[0].logo=localStorage.getItem("rcpt-logo")}catch(e){}
+  return a;
+})();
+let activeT=(()=>{let i=0;try{i=+localStorage.getItem("rcpt-active")||0}catch(e){}return tpls[i]?i:Math.max(0,tpls.findIndex(Boolean))})();
+try{
+  if(localStorage.getItem("rcpt-templates")){      // returning visit: load the active template
+    st=DEF();merge(st,tpls[activeT].state||{});st.dt.v=nowStr();
+    if(tpls[activeT].logo)localStorage.setItem("rcpt-logo",tpls[activeT].logo);else localStorage.removeItem("rcpt-logo");
+  }
+}catch(e){}
+function syncTpl(){            // write the current receipt into its slot
+  try{
+    const t=tpls[activeT];
+    t.state=JSON.parse(JSON.stringify(st));
+    t.logo=localStorage.getItem("rcpt-logo");
+    localStorage.setItem("rcpt-templates",JSON.stringify(tpls));
+    localStorage.setItem("rcpt-active",String(activeT));
+  }catch(e){try{setStatus(tr("Storage is full. Try a smaller logo."),true)}catch(e2){}}
+}
+function applyLogoOf(t){
+  logoImg=null;logoCanvas=null;logoBits=null;
+  if(t.logo){try{localStorage.setItem("rcpt-logo",t.logo)}catch(e){}loadLogo(t.logo,false)}
+  else removeLogo();
+}
+function openTpl(i){
+  activeT=i;const t=tpls[i];
+  st=DEF();merge(st,t.state||{});st.dt.v=nowStr();
+  applyLogoOf(t);
+  rebuild();
+}
+function switchTpl(i){if(i===activeT||!tpls[i])return;syncTpl();openTpl(i)}
+function newTpl(i){
+  const name=(prompt(tr("Template name"),"Template "+(i+1))||"").trim().slice(0,40);
+  if(!name)return;
+  syncTpl();const s=DEF();s.lang=st.lang;
+  if(confirm(tr("Build from scratch for any store (flexible blocks you can reorder)?\nOK = flexible store receipt, Cancel = SPBU layout"))){s.custom=true;s.blocks=PRESET()}
+  tpls[i]={name,state:s,logo:null};
+  openTpl(i);
+}
+function dupTpl(){
+  const i=tpls.findIndex(x=>!x);
+  if(i<0){alert(tr("All 5 slots are used. Delete one first."));return}
+  syncTpl();const t=tpls[activeT];
+  tpls[i]={name:(t.name+" copy").slice(0,40),state:JSON.parse(JSON.stringify(t.state)),logo:t.logo};
+  openTpl(i);
+}
+function renameTpl(){
+  const n=(prompt(tr("Template name"),tpls[activeT].name)||"").trim().slice(0,40);
+  if(!n)return;tpls[activeT].name=n;syncTpl();rebuild();
+}
+function deleteTpl(){
+  if(tpls.filter(Boolean).length<2){alert(tr("You need at least one template."));return}
+  if(!confirm(tr("Delete this template?")))return;
+  tpls[activeT]=null;openTpl(tpls.findIndex(Boolean));syncTpl();
+}
+const safeName=n=>(n||"template").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"_")||"template";
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function exportDb(){
+  syncTpl();const t=tpls[activeT];
+  const data={format:"struk-template",version:1,name:t.name,state:t.state,logo:t.logo||null};
+  download(new Blob([JSON.stringify(data)],{type:"application/octet-stream"}),safeName(t.name)+".db");
+}
+function importDb(file){
+  const r=new FileReader();
+  r.onload=()=>{
+    let d;
+    try{d=JSON.parse(r.result);if(d.format!=="struk-template"||!d.state||typeof d.state!=="object")throw 0}
+    catch(e){alert(tr("This is not a valid template file."));return}
+    syncTpl();
+    let i=tpls.findIndex(x=>!x);
+    if(i<0){if(!confirm(tr("All 5 slots are used. Replace the current template?")))return;i=activeT}
+    tpls[i]={name:String(d.name||"Imported").slice(0,40),state:d.state,logo:(typeof d.logo==="string"&&d.logo.startsWith("data:image/"))?d.logo:null};
+    openTpl(i);
+  };
+  r.readAsText(file);
+}
+/* receipt -> canvas (384 dots wide, 12 dots per column) for image / PDF export */
+function receiptCanvas(scale){
+  const items=build(),lh=st.lh;
+  let H=16;items.forEach(it=>{H+=it.feed?it.feed:it.logo?(logoBits?logoBits.h:0):it.img?it.h:lineH(it)});
+  const c=document.createElement("canvas");c.width=384*scale;c.height=H*scale;
+  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+  x.scale(scale,scale);x.fillStyle="#000";x.imageSmoothingEnabled=false;x.textAlign="center";x.textBaseline="middle";
+  let y=8;
+  for(const it of items){
+    if(it.feed){y+=it.feed;continue}
+    if(it.logo){if(logoCanvas){x.drawImage(logoCanvas,logoX(),y);y+=logoBits.h}continue}
+    if(it.img){x.drawImage(it.cv,0,y);y+=it.h;continue}
+    const wm=it.wm||1,hm=it.hm||1,cw=(it.fb?9:12)*wm,lhe=lineH(it);
+    x.font=(it.bold?"bold ":"")+(it.fb?16:21)+"px 'Courier New',Courier,monospace";
+    const t=it.t.replace(/\s+$/,"");
+    for(let k=0;k<t.length;k++)if(t[k]!==" "){x.save();x.translate(k*cw+cw/2,y+lhe/2);x.scale(wm,hm);x.fillText(t[k],0,0);x.restore()}
+    y+=lhe;
+  }
+  return c;
+}
+function exportImage(){receiptCanvas(2).toBlob(b=>download(b,safeName(tpls[activeT].name)+".png"),"image/png")}
+function pdfBlob(c){
+  const bin=atob(c.toDataURL("image/jpeg",0.92).split(",")[1]),jpg=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)jpg[i]=bin.charCodeAt(i);
+  const pw=164.41,ph=+(pw*c.height/c.width).toFixed(2),enc=new TextEncoder(),parts=[],off=[];let len=0;
+  const add=u=>{parts.push(u);len+=u.length},S=t=>add(enc.encode(t));
+  const obj=(n,body)=>{off[n]=len;S(n+" 0 obj\n"+body+"\nendobj\n")};
+  S("%PDF-1.4\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  off[4]=len;S(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);add(jpg);S("\nendstream\nendobj\n");
+  const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  obj(5,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  const xr=len;let t="xref\n0 6\n0000000000 65535 f \n";
+  for(let n=1;n<=5;n++)t+=String(off[n]).padStart(10,"0")+" 00000 n \n";
+  S(t+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts,{type:"application/pdf"});
+}
+function exportPdf(){download(pdfBlob(receiptCanvas(2)),safeName(tpls[activeT].name)+".pdf")}
+
+/* ---------- DOCX export (editable): every receipt line is one real Word paragraph in Courier New ---------- */
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cd=[];let off=0;
+  const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+  for(const f of files){
+    const nm=enc.encode(f.n),crc=crc32(f.d),sz=f.d.length;
+    const h=new Uint8Array([0x50,0x4B,3,4,20,0,0,0,0,0,0,0,0x21,0,...u32(crc),...u32(sz),...u32(sz),...u16(nm.length),0,0,...nm]);
+    cd.push(new Uint8Array([0x50,0x4B,1,2,20,0,20,0,0,0,0,0,0,0,0x21,0,...u32(crc),...u32(sz),...u32(sz),...u16(nm.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(off),...nm]));
+    parts.push(h,f.d);off+=h.length+sz;
+  }
+  const cl=cd.reduce((a,x)=>a+x.length,0);
+  return new Blob([...parts,...cd,new Uint8Array([0x50,0x4B,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cl),...u32(off),0,0])],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+function docxBlob(){
+  const items=build(),lh=st.lh,K=8.5645,enc=new TextEncoder(),media=[];   // K = twips per printer dot (58 mm = 384 dots)
+  const esc=t=>t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const b64=u=>{const s=atob(u.split(",")[1]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a};
+  const pic=(cv,w,h,x)=>{
+    const id=media.length+1,cx=Math.round(w*5438),cy=Math.round(h*5438);
+    media.push({n:"word/media/image"+id+".png",d:b64(cv.toDataURL("image/png"))});
+    return `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:ind w:left="${Math.round(x*K)}"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Image ${id}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="image${id}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId${id+10}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+  };
+  let body="",H=16;
+  for(const it of items){
+    if(it.feed){body+=`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${Math.max(20,Math.round(it.feed*K))}" w:lineRule="exact"/></w:pPr></w:p>`;H+=it.feed;continue}
+    if(it.logo){if(typeof logoCanvas!=="undefined"&&logoCanvas&&logoBits){body+=pic(logoCanvas,logoBits.w,logoBits.h,logoX());H+=logoBits.h}continue}
+    if(it.img){body+=pic(it.cv,it.cv.width,it.h,0);H+=it.h;continue}
+    const wm=it.wm||1,hm=it.hm||1,line=lineH(it);H+=line;
+    const sz=it.fb?13:Math.round(17*hm),wp=Math.round(wm/hm*100),t=(it.t||"").replace(/\s+$/,"");
+    body+=`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${Math.round(line*K)}" w:lineRule="exact"/></w:pPr>`+(t?`<w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/>${it.bold?"<w:b/>":""}${wp!==100?`<w:w w:val="${wp}"/>`:""}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr><w:t xml:space="preserve">${esc(t)}</w:t></w:r>`:"")+`</w:p>`;
+  }
+  const ph=Math.min(31680,Math.max(400,Math.round(H*K)+120)),mg=Math.round(8*K);
+  const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const doc=X+`<w:document ${NS}><w:body>${body}<w:sectPr><w:pgSz w:w="3300" w:h="${ph}"/><w:pgMar w:top="${mg}" w:right="0" w:bottom="${mg}" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const rels=X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`+media.map((m,i)=>`<Relationship Id="rId${i+11}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${i+1}.png"/>`).join("")+`</Relationships>`;
+  const files=[
+    {n:"[Content_Types].xml",d:enc.encode(X+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`)},
+    {n:"_rels/.rels",d:enc.encode(X+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`)},
+    {n:"word/document.xml",d:enc.encode(doc)},
+    {n:"word/_rels/document.xml.rels",d:enc.encode(rels)},
+    {n:"word/styles.xml",d:enc.encode(X+`<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New" w:cs="Courier New"/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`)},
+    ...media
+  ];
+  return zipStore(files);
+}
+function exportDocx(){download(docxBlob(),safeName(tpls[activeT].name)+".docx")}
+$("xpdf").onclick=exportPdf;$("xdocx").onclick=exportDocx;
+
+/* ---------- Language (interface only; receipt text is whatever you type) ---------- */
+const ID={
+"Full-width address: no character limit, each line stretches to the paper edges":"Alamat lebar penuh: tanpa batas karakter, tiap baris melebar sampai tepi kertas","Address left margin (dots, 0 = paper edge)":"Margin kiri alamat (titik, 0 = tepi kertas)","Address right margin (dots, 0 = paper edge)":"Margin kanan alamat (titik, 0 = tepi kertas)",
+"Romy Receipt editor":"Romy Struk Editor","Made by Romy":"Buatan Romy",
+"Printer":"Printer","Connect":"Sambungkan","Print":"Cetak","Disconnect":"Putuskan","Preview (58 mm)":"Pratinjau (58 mm)",
+"Logo":"Logo","Font size":"Ukuran huruf","Space above logo (blank lines)":"Spasi di atas logo (baris kosong)","Space below logo (blank lines)":"Spasi di bawah logo (baris kosong)","Image (PNG, JPG or SVG)":"Gambar (PNG, JPG atau SVG)","Width (dots, max 384)":"Lebar (titik, maks 384)","Darkness cutoff":"Batas kegelapan","Style":"Gaya",
+"Sharp (black and white)":"Tajam (hitam putih)","Dithered (photos)":"Dithering (foto)","Position":"Posisi","Remove logo":"Hapus logo",
+"Header":"Kepala struk","Business name":"Nama usaha","Site code":"Kode lokasi","Address":"Alamat","Phone":"Telepon",
+"Shift, No. Trans and Date":"Shift, No. Trans dan Tanggal","Shift":"Shift","No. Trans":"No. Trans","Date and time":"Tanggal dan waktu",
+"Show Shift (left) and No. Trans (right) on one line":"Tampilkan Shift (kiri) dan No. Trans (kanan) dalam satu baris","Spaces before the colon":"Spasi sebelum titik dua",
+"Transaction details":"Detail transaksi","Island / pump":"Pulau / pompa","Product":"Produk","Price per liter":"Harga per liter","Volume (L)":"Volume (L)","Total":"Total","Operator":"Operator",
+"Currency prefix":"Awalan mata uang","Total decimals":"Desimal total","Calculate total from price × volume":"Hitung total dari harga × volume",
+"Label width (spaces up to the colon; 0 = no alignment)":"Lebar label (spasi sampai titik dua; 0 = tanpa perataan)","Block position and bold":"Posisi blok dan tebal","Total line bold":"Baris total tebal",
+"Payment and footer":"Pembayaran dan catatan kaki","Time label for \"Date left, time right\" (optional, e.g. Jam)":"Label jam untuk \"Tanggal di kiri, jam di kanan\" (opsional, mis. Jam)","Label left, value on right edge":"Label di kiri, nilai di tepi kanan","Date left, time right":"Tanggal di kiri, jam di kanan","Auto (block setting)":"Otomatis (ikut pengaturan blok)","Label: value":"Label: nilai","Label:value (no space)":"Label:nilai (tanpa spasi)","Label value (no colon)":"Label nilai (tanpa titik dua)","Label+value (nothing between)":"Labelnilai (tanpa pemisah)","Separator after label":"Pemisah setelah label","Date format":"Format tanggal","Date only (dd/mm/yyyy)":"Tanggal saja (dd/mm/yyyy)","Time only":"Waktu saja","Show colon (:) after labels":"Tampilkan titik dua (:) setelah label","Type the date directly (leave empty to use the date picker)":"Ketik tanggal langsung (kosongkan untuk memakai pemilih tanggal)","Show seconds":"Tampilkan detik","Business name font size":"Ukuran huruf nama usaha","Site code font size":"Ukuran huruf kode lokasi","Address font size (overrides the checkbox above)":"Ukuran huruf alamat (menggantikan kotak centang di atas)","Phone font size":"Ukuran huruf telepon","No auto wrap: one line per typed line (extra text is cut off)":"Tanpa pindah baris otomatis: satu baris sesuai ketikan (teks berlebih terpotong)","Address left margin (characters)":"Margin kiri alamat (karakter)","Address right margin (characters)":"Margin kanan alamat (karakter)","Fit to paper width: graphic text, size shrinks automatically, spacing adjustable":"Pas lebar kertas: teks grafis, ukuran mengecil otomatis, jarak bisa diatur","Fit mode: text size (px, maximum)":"Mode pas: ukuran teks (px, maksimum)","Fit mode: letter spacing (dots)":"Mode pas: jarak antar huruf (titik)","Fit mode: left margin (dots)":"Mode pas: margin kiri (titik)","Fit mode: right margin (dots)":"Mode pas: margin kanan (titik)","Fit mode: font":"Mode pas: jenis huruf","Sans (compact)":"Sans (ringkas)","Monospace":"Monospace","Footer font size":"Ukuran huruf catatan kaki","Normal (32 chars/line)":"Normal (32 karakter/baris)","Small (42 chars/line)":"Kecil (42 karakter/baris)","Wide (16 chars/line)":"Lebar (16 karakter/baris)","Tall (32 chars/line)":"Tinggi (32 karakter/baris)","Large (16 chars/line)":"Besar (16 karakter/baris)","Row order and extra rows":"Urutan baris dan baris tambahan","+ Add row":"+ Tambah baris","+ Vehicle No.":"+ No. Kendaraan","+ Enter":"+ Enter","Enter (blank line)":"Enter (baris kosong)","Lines":"Jumlah baris","Move up":"Naik","Move down":"Turun","Row label":"Label baris","Row value":"Nilai baris","Value on the right edge":"Nilai di tepi kanan","Shift and No. Trans share one line only when they are next to each other.":"Shift dan No. Trans hanya satu baris jika letaknya berdampingan.","Enter after this section (blank lines)":"Enter setelah bagian ini (baris kosong)","Payment method":"Metode pembayaran","Footer note":"Catatan kaki",
+"Receipt labels":"Label struk","Shift label":"Label Shift","No. Trans label":"Label No. Trans","Date label":"Label tanggal","Island / pump label":"Label pulau/pompa","Product label":"Label produk",
+"Price label":"Label harga","Volume label":"Label volume","Total label":"Label total","Operator label":"Label operator","Use Indonesian labels":"Pakai label Indonesia","Use English labels":"Pakai label Inggris",
+"Extra text boxes":"Kotak teks tambahan","+ Add text box":"+ Tambah kotak teks","No extra text yet. Use the button below to add one.":"Belum ada teks tambahan. Gunakan tombol di bawah untuk menambah.",
+"Type any text":"Ketik teks apa saja","Extra text ":"Teks tambahan ","Place text":"Letak teks","Remove":"Hapus",
+"Above logo":"Di atas logo","Below header":"Di bawah kepala struk","Below transaction":"Di bawah transaksi","Bottom":"Paling bawah",
+"Spacing":"Jarak","Space at top (blank lines)":"Jarak di atas (baris kosong)","Space at bottom (blank lines)":"Jarak di bawah (baris kosong)","Space between sections":"Jarak antar bagian",
+"Line height":"Tinggi baris","Tight":"Rapat","Normal":"Normal","Loose":"Longgar","Dashed lines between sections":"Garis putus-putus antar bagian","Label on the left, value on the right (no colon)":"Label di kiri, nilai di kanan (tanpa titik dua)","Small text: fit up to 42 characters per line":"Teks kecil: muat hingga 42 karakter per baris","Time: hour, minute, second":"Waktu: jam, menit, detik","Hour":"Jam","Minute":"Menit","Second":"Detik","Now":"Sekarang","Templates":"Template","Empty":"Kosong","Template name":"Nama template","Rename":"Ubah nama","Duplicate":"Duplikat","Delete":"Hapus","Import .db":"Impor .db","Export .db":"Ekspor .db","Export image":"Ekspor gambar","Export PDF":"Ekspor PDF","Changes are saved automatically into the selected template. Use Export .db to back up a template or move it to another device.":"Perubahan tersimpan otomatis ke template yang dipilih. Gunakan Ekspor .db untuk cadangan atau memindahkan template ke perangkat lain.","All 5 slots are used. Delete one first.":"Kelima slot sudah terpakai. Hapus salah satu dulu.","All 5 slots are used. Replace the current template?":"Kelima slot sudah terpakai. Ganti template yang sedang dipilih?","This is not a valid template file.":"Ini bukan file template yang valid.","You need at least one template.":"Minimal harus ada satu template.","Delete this template?":"Hapus template ini?","Storage is full. Try a smaller logo.":"Penyimpanan penuh. Coba logo yang lebih kecil.","Line after header (Telp.)":"Garis setelah kepala struk (Telp.)","Line after Shift / No. Trans / Date":"Garis setelah Shift / No. Trans / Waktu","Line after transaction details":"Garis setelah detail transaksi","Line after payment":"Garis setelah pembayaran","Drag a dashed line in the preview to move its start left or right.":"Geser garis putus-putus di pratinjau untuk memindahkan awalnya ke kiri atau kanan.","Drag this line in the preview to move it left or right.":"Geser garis ini di pratinjau untuk memindahkannya ke kiri atau kanan.","Reset everything":"Reset semua",
+"Advanced options":"Opsi lanjutan","Dashed lines":"Garis putus-putus","Shift separator":"Pemisah Shift","No. Trans separator":"Pemisah No. Trans","Date separator":"Pemisah tanggal","Reset all fields, layout and logo?":"Reset semua kolom, tata letak, dan logo?","Left":"Kiri","Center":"Tengah","Right":"Kanan","Bold":"Tebal",
+"Not connected. Use Chrome or Edge on HTTPS or localhost.":"Belum terhubung. Gunakan Chrome atau Edge lewat HTTPS atau localhost.",
+"Web Bluetooth is not available here. Use Chrome or Edge over HTTPS or localhost.":"Web Bluetooth tidak tersedia di sini. Gunakan Chrome atau Edge lewat HTTPS atau localhost.",
+"Choose your printer (RPP02N) from the list...":"Pilih printer Anda (RPP02N) dari daftar...","Connecting to {n}...":"Menyambung ke {n}...",
+"No writable characteristic found on this device.":"Tidak ditemukan karakteristik tulis pada perangkat ini.","Connected to {n}. Ready to print.":"Terhubung ke {n}. Siap mencetak.",
+"Printer disconnected.":"Printer terputus.","No printer selected.":"Tidak ada printer yang dipilih.","Connection failed:":"Gagal menyambung:","Connect a printer first.":"Sambungkan printer terlebih dahulu.",
+"Printing...":"Mencetak...","Sent {n} bytes to the printer.":"{n} byte terkirim ke printer.","Print failed:":"Gagal mencetak:","Retrying connection ({n}/3)...":"Mencoba menyambung ulang ({n}/3)...","Reconnecting to printer...":"Menyambung ulang ke printer...","Printer keeps dropping the connection. Turn the printer off and on, close other apps connected to it, then try again.":"Printer terus memutus koneksi. Matikan lalu nyalakan printer, tutup aplikasi lain yang terhubung ke printer, lalu coba lagi.","Could not read that image.":"Gambar tidak dapat dibaca.","Drag the logo in the preview to move it left or right.":"Geser logo di pratinjau untuk memindahkannya ke kiri atau kanan.","Drag No. Trans in the preview to move it left or right.":"Geser No. Trans di pratinjau untuk memindahkannya ke kiri atau kanan.",
+"Font":"Font (huruf)","Font size per part of the receipt. Small = 42 characters per line, Tall = double height, Wide = double width (16 characters per line), Large = both.":"Ukuran huruf untuk tiap bagian struk. Kecil = 42 karakter per baris, Tinggi = tinggi dua kali, Lebar = lebar dua kali (16 karakter per baris), Besar = keduanya.","Address font size":"Ukuran huruf alamat","An address size chosen here overrides \"Small text\" in Header > Advanced options.":"Ukuran alamat yang dipilih di sini menggantikan \"Teks kecil\" di Kepala struk > Opsi lanjutan.","Shift / No. Trans / Date font size":"Ukuran huruf Shift / No. Trans / Tanggal","Transaction details font size":"Ukuran huruf detail transaksi","Payment font size":"Ukuran huruf pembayaran","Bold for each part is set with the B button in its own section. Dragging No. Trans in the preview only works at Normal size.":"Huruf tebal tiap bagian diatur dengan tombol B di bagiannya masing-masing. Menggeser No. Trans di pratinjau hanya bisa pada ukuran Normal.",
+"Line style":"Gaya garis","Custom pattern":"Pola sendiri","Pattern (e.g. -=)":"Pola (mis. -=)","Solid (----)":"Rapat (----)","Dashed (- - - -)":"Putus-putus (- - - -)","Long dashes (-- -- --)":"Putus panjang (-- -- --)","Dotted (. . . .)":"Titik berjarak (. . . .)","Dots (....)":"Titik rapat (....)","Double (====)":"Ganda (====)","Stars (****)":"Bintang (****)","Underscore (____)":"Garis bawah (____)","Line length (characters)":"Panjang garis (karakter)","Bold line (thicker)":"Garis tebal","Line position (all lines)":"Posisi garis (semua garis)",
+"Line height (dots)":"Tinggi baris (titik)","Fine adjustment (dots)":"Penyesuaian halus (titik)","1 dot is about 0.125 mm. These values add space finer than a blank line (one blank line = the line height above).":"1 titik sekitar 0,125 mm. Nilai ini menambah jarak lebih halus daripada satu baris kosong (satu baris kosong = tinggi baris di atas).","Extra space at top (dots)":"Jarak tambahan di atas (titik)","Extra space at bottom (dots)":"Jarak tambahan di bawah (titik)","Extra space before each divider (dots)":"Jarak tambahan sebelum tiap garis (titik)","Extra space after each divider (dots)":"Jarak tambahan sesudah tiap garis (titik)",
+"Line font size":"Ukuran font garis","Auto (follow the section above the line)":"Otomatis (ikut ukuran bagian di atas garis)","Spacing around dividers follows":"Spasi di sekitar garis mengikuti","Auto (same as the divider font size)":"Otomatis (sama dengan ukuran font garis)","Space between sections grows or shrinks with the chosen size (Small is about 70%, Tall and Large are double). The fine dot adjustments below stay exact.":"Jarak antar bagian ikut membesar atau mengecil sesuai ukuran yang dipilih (Kecil sekitar 70%, Tinggi dan Besar dua kali lipat). Penyesuaian halus (titik) di bawah tetap persis."
+};
+Object.assign(ID,{
+"Custom size":"Ukuran custom","Width (x1 to x4)":"Lebar (x1 sampai x4)","Height (x1 to x4)":"Tinggi (x1 sampai x4)",
+"Custom size: pick Custom size, then set width and height from x1 to x4. Wider letters mean fewer characters per line (x2 = 16, x3 = 10, x4 = 8). Shift / No. Trans / Date and Transaction details can only change height.":"Ukuran custom: pilih Ukuran custom, lalu atur lebar dan tinggi dari x1 sampai x4. Huruf lebih lebar berarti karakter per baris lebih sedikit (x2 = 16, x3 = 10, x4 = 8). Shift / No. Trans / Tanggal dan Detail transaksi hanya bisa diubah tingginya.",
+"Enter (blank lines) follows the font size of its section":"Enter (baris kosong) mengikuti ukuran huruf bagiannya",
+"Line spacing: header (dots)":"Jarak baris: kepala struk (titik)","Line spacing: shift / no. trans / date (dots)":"Jarak baris: shift / no. trans / tanggal (titik)","Line spacing: transaction details (dots)":"Jarak baris: detail transaksi (titik)","Line spacing: payment (dots)":"Jarak baris: pembayaran (titik)","Line spacing: footer (dots)":"Jarak baris: catatan kaki (titik)",
+"Line spacing adds (or removes, if negative) space on every line of that section, on top of the line height. Tall and Large lines already get extra height automatically. With Enter following the font size, blank lines match the size of the line above them (Small is about 70%).":"Jarak baris menambah (atau mengurangi, jika negatif) ruang pada setiap baris di bagian itu, di atas tinggi baris. Baris Tinggi dan Besar sudah otomatis lebih tinggi. Jika Enter mengikuti ukuran huruf, baris kosong sama ukurannya dengan baris di atasnya (Kecil sekitar 70%)."
+});
+const tr=s=>(st.lang==="id"&&typeof s==="string"&&ID[s]!==undefined)?ID[s]:s;
+const IDLE="Not connected. Use Chrome or Edge on HTTPS or localhost.";
+function applyStatic(){
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=tr(e.dataset.t));
+  document.documentElement.lang=st.lang;$("lang").value=st.lang;
+  if(!device)setStatus(tr(IDLE));
+}
+
+/* ---------- Flexible store receipt: free blocks you can add, edit and reorder ---------- */
+const BT={text:"Text",rows:"Rows (label | value)",items:"Items list",line:"Divider line",space:"Blank space",logo:"Logo"};
+const BSZ=[[0,"Normal (32 chars/line)"],[1,"Small (42 chars/line)"],[2,"Wide (16 chars/line)"],[3,"Tall (32 chars/line)"],[4,"Large (16 chars/line)"]];
+const BK={text:{v:"Your text",a:"c",b:0,sz:0},rows:{v:"Date | {date}\nCashier | Name",a:"l",b:0,sz:0},items:{items:[{n:"Item name",q:"1",p:"10000"}],cur:"",dec:0,sub:"Subtotal",b:0},line:{ch:"-",sz:0,b:0},space:{n:1},logo:{}};
+const mkB=(type,o)=>({type,open:false,...JSON.parse(JSON.stringify(BK[type])),...(o||{})});
+const PRESET=()=>[mkB("logo"),mkB("text",{v:"YOUR STORE NAME",b:1}),mkB("text",{v:"Store address\nCity - Phone 0000-000-0000"}),mkB("line"),
+  mkB("rows",{v:"Date | {date}\nCashier | Name"}),mkB("line"),
+  mkB("items",{items:[{n:"Product A",q:"2",p:"15000"},{n:"Product B",q:"1",p:"8500"}],sub:""}),mkB("line"),
+  mkB("rows",{v:"TOTAL | {sum}\nCash | 50000",b:1}),mkB("line"),mkB("text",{v:"Thank you for shopping!"}),mkB("space",{n:1})];
+function buildCustom(){
+  const Z=[{w:W},{w:WB,fb:true},{w:W/2,wm:2},{w:W,hm:2},{w:W/2,wm:2,hm:2}],blank=n=>Array.from({length:Math.max(0,n)},()=>({t:""}));
+  const N=v=>parseFloat(String(v).replace(",","."))||0,its=st.blocks.filter(k=>k.type==="items");
+  const sumOf=k=>k.items.reduce((a,i)=>a+N(i.q)*N(i.p),0),all=its.reduce((a,k)=>a+sumOf(k),0);
+  const cur0=its[0]&&its[0].cur.trim()?its[0].cur.trim()+" ":"",dec0=its[0]?+its[0].dec||0:0;
+  const tok=t=>String(t).replace(/\{sum\}/gi,cur0+fmt(all,dec0)).replace(/\{date\}/gi,fmtDate(nowStr()));
+  const lrw=(l,r,w)=>l.length+1+r.length<=w?[l+" ".repeat(w-l.length-r.length)+r]:[...wrap(l,w),...wrap(r,w).map(x=>" ".repeat(w-x.length)+x)];
+  const out=[...blank(st.top)];
+  st.blocks.forEach(k=>{
+    const z=Z[k.sz]||Z[0],P=(ls,b)=>ls.map(t=>({t,bold:!!b,fb:z.fb,wm:z.wm,hm:z.hm}));
+    if(k.type==="text"){if(k.v.trim())out.push(...P(al(tok(k.v),k.a,z.w),k.b))}
+    else if(k.type==="rows")tok(k.v).split("\n").forEach(ln=>{const[l,...r]=ln.split("|"),L=l.trim(),R=r.join("|").trim();out.push(...P(R?lrw(L,R,z.w):al(L,k.a,z.w),k.b))});
+    else if(k.type==="items"){
+      const c=k.cur.trim()?k.cur.trim()+" ":"",d=+k.dec||0;
+      k.items.forEach(i=>{if(!i.n.trim())return;const q=N(i.q),p=N(i.p);
+        out.push(...wrap(i.n.trim()).map(t=>({t,bold:!!k.b})),...lrw(fmt(q,Number.isInteger(q)?0:2)+" x "+c+fmt(p,d),c+fmt(q*p,d),W).map(t=>({t})))});
+      if(k.sub.trim())out.push(...lrw(k.sub.trim(),c+fmt(sumOf(k),d),W).map(t=>({t,bold:true})));
+    }
+    else if(k.type==="line")out.push(...P([patLine(k.ch||"-",z.w)],k.b));
+    else if(k.type==="space"){const r=[...out].reverse().find(l=>l&&!l.logo&&!l.img&&!l.feed);out.push(...Array.from({length:Math.max(0,k.n)},()=>st.enf&&r?{t:"",fb:r.fb,hm:r.hm}:{t:""}))}
+    else if(k.type==="logo"&&logoBits)out.push(...blank(st.logo.sa),{logo:1},...blank(st.logo.sb));
+  });
+  return [...out,...blank(st.bottom)];
+}
+function customForm(){
+  const b=sec("Receipt blocks",true),go=fn=>{const y=scrollY;fn();save();rebuild();scrollTo(0,y)};
+  b.append(mk("p","hint","Each block is one part of the receipt. Drag ☰ or use ▲ ▼ to reorder, tap a block to edit it. In text you can use {date} and {sum} (total of all item lists)."));
+  const bar=mk("div","row");
+  Object.keys(BT).forEach(t=>{const x=mk("button",null,"+ "+tr(BT[t]));x.type="button";x.onclick=()=>go(()=>st.blocks.push(mkB(t,{open:true})));bar.append(x)});
+  b.append(bar);
+  const list=mk("div");b.append(list);let drag=-1;
+  const mv=(i,j)=>{if(j<0||j>=st.blocks.length)return;go(()=>{const[x]=st.blocks.splice(i,1);st.blocks.splice(j,0,x)})};
+  const inp=(box,o,key,ph)=>{const i=mk("input");i.value=o[key];i.placeholder=tr(ph);i.setAttribute("aria-label",tr(ph));i.oninput=()=>{o[key]=i.value;update()};box.append(i);return i};
+  st.blocks.forEach((k,i)=>{
+    const d=mk("details","blk"),sm=mk("summary"),h=mk("span","h","☰"),pv=k.type==="text"||k.type==="rows"?String(k.v).split("\n")[0]:k.type==="items"?k.items.length+" × item":k.type==="line"?k.ch.repeat(6):"";
+    d.open=!!k.open;d.ontoggle=()=>{k.open=d.open};
+    sm.append(h,mk("span","t",tr(BT[k.type])+(pv?" · "+pv:"")));
+    [["▲",()=>mv(i,i-1)],["▼",()=>mv(i,i+1)],["⧉",()=>go(()=>st.blocks.splice(i+1,0,JSON.parse(JSON.stringify(k))))],["✕",()=>go(()=>st.blocks.splice(i,1))]].forEach(([l,fn])=>{
+      const x=mk("button",l==="✕"?"danger":null);x.type="button";x.textContent=l;x.onclick=e=>{e.preventDefault();e.stopPropagation();fn()};sm.append(x)});
+    h.onmousedown=()=>{d.draggable=true};d.ondragend=()=>{d.draggable=false;list.querySelectorAll(".over").forEach(x=>x.classList.remove("over"))};
+    d.ondragstart=e=>{drag=i;e.dataTransfer.setData("text/plain",String(i))};
+    d.ondragover=e=>{if(drag>=0){e.preventDefault();d.classList.add("over")}};d.ondragleave=()=>d.classList.remove("over");
+    d.ondrop=e=>{e.preventDefault();const f=drag;drag=-1;if(f>=0&&f!==i)mv(f,i)};
+    const bd=mk("div","body");d.append(sm,bd);list.append(d);
+    if(k.type==="text"||k.type==="rows"){
+      row(bd,k.type==="rows"?"Lines: label | value (one per line)":"Text",k,{area:1,rows:k.type==="rows"?4:3});
+      sel(bd,"Font size",k,"sz",BSZ);
+    }else if(k.type==="items"){
+      k.items.forEach((it,j)=>{
+        const r=mk("div","irow");inp(r,it,"n","Name");inp(r,it,"q","Qty");inp(r,it,"p","Price");
+        [["▲",()=>{if(j>0)[k.items[j-1],k.items[j]]=[k.items[j],k.items[j-1]]}],["▼",()=>{if(j<k.items.length-1)[k.items[j+1],k.items[j]]=[k.items[j],k.items[j+1]]}],["✕",()=>k.items.splice(j,1)]].forEach(([l,fn])=>{
+          const x=mk("button",l==="✕"?"danger":null);x.type="button";x.textContent=l;x.onclick=()=>go(fn);r.append(x)});
+        bd.append(r)});
+      const ad=mk("button",null,"+ Add item");ad.type="button";ad.onclick=()=>go(()=>k.items.push({n:"",q:"1",p:""}));bd.append(ad);
+      const two=mk("div","two");bd.append(two);inp(two,k,"cur","Currency prefix (e.g. Rp)");num(two,"Decimals",k,"dec",0,3);
+      inp(bd,k,"sub","Subtotal label (empty = none)");chk(bd,"Bold item names",k,"b");
+    }else if(k.type==="line"){sel(bd,"Character",k,"ch",DASHES);sel(bd,"Font size",k,"sz",BSZ);chk(bd,"Bold line (thicker)",k,"b")}
+    else if(k.type==="space")num(bd,"Blank lines",k,"n",1,10);
+    else bd.append(mk("p","hint","The logo from the Logo section is printed here."));
+  });
+  num(b,"Blank lines at top",st,"top",0,10);num(b,"Blank lines at bottom",st,"bottom",0,10);rng(b,"Line height (dots)",st,"lh",24,60,1,update);
+  const ex=mk("button",null,"Load example store receipt");ex.type="button";ex.onclick=()=>{if(confirm(tr("Replace all blocks with the example?")))go(()=>{st.blocks=PRESET()})};b.append(ex);
+}
+function rebuild(){$("edit").textContent="";buildForm();drawExtras();applyStatic();update()}
+
+/* ---------- Text helpers ---------- */
+// Divider patterns (ASCII only, so every printer can print them)
+const DASHES=[["-","Solid (----)"],["- ","Dashed (- - - -)"],["-- ","Long dashes (-- -- --)"],[". ","Dotted (. . . .)"],[".","Dots (....)"],["=","Double (====)"],["*","Stars (****)"],["_","Underscore (____)"]];
+const patLine=(p,n)=>{p=String(p==null?"-":p).replace(/[^\x20-\x7E]/g,"");if(!p.trim())p="-";return p.repeat(Math.ceil(n/p.length)).slice(0,Math.max(0,n))};
+const feed=n=>(+n>0)?[{t:"",feed:Math.round(+n)}]:[];
+// Height of one printed line in dots: base line height + 24 per extra height step + the section's own line spacing (it.ls).
+// With "Enter follows font size" on, an empty Small line is 70% of the normal height (same ratio as the gaps between sections).
+const lineH=it=>{
+  let h=st.lh+24*((it.hm||1)-1)+(+it.ls||0);
+  if(st.enf&&it.fb&&!String(it.t||"").trim())h*=0.7;
+  return Math.max(6,Math.min(255,Math.round(h)));
+};   // fine vertical space in printer dots (ESC J)
+const withW=(w,fn)=>{const o=W;W=w;try{return fn()}finally{W=o}};   // lay out lines for a different column count
+const sizeLines=(z,ls)=>ls.map(l=>{
+  if(l.logo||l.img||!(z.fb||z.wm||z.hm))return l;
+  const n={...l,fb:z.fb,wm:z.wm,hm:z.hm};
+  delete n.drag;delete n.obj;delete n.draw;delete n.min;delete n.max;delete n.sx;   // dragging only works at normal size
+  return n;
+});
+const wrap=(t,w=W)=>{
+  const out=[];
+  String(t).split(/\r?\n/).forEach(par=>{
+    if(par.length<=w){out.push(par.trimEnd());return}
+    let line="";
+    par.split(/\s+/).filter(Boolean).forEach(word=>{
+      while(word.length>w){if(line){out.push(line);line=""}out.push(word.slice(0,w));word=word.slice(w)}
+      if(!line)line=word;else if((line+" "+word).length<=w)line+=" "+word;else{out.push(line);line=word}
+    });
+    out.push(line);
+  });
+  return out;
+};
+const al=(t,a,w=W)=>wrap(t,w).map(l=>a==="r"?" ".repeat(w-l.length)+l:a==="c"?" ".repeat(Math.floor((w-l.length)/2))+l:l);
+const kv=(k,v,pad=11)=>{const s=k.padEnd(pad)+": "+v;return s.length<=W?[s]:[s.slice(0,W),...wrap(s.slice(W))]};
+const lr=(l,r)=>l+" ".repeat(Math.max(1,W-l.length-r.length))+r;
+const fmt=(n,dec)=>Number(n||0).toLocaleString("en-US",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+function dtParts(v){
+  if(!v)return{date:"",time:""};
+  const [d,t]=v.split("T"),[y,m,dd]=d.split("-");
+  return{date:`${dd}/${m}/${y}`,time:(t||"00:00:00").padEnd(8,":00").slice(0,st.dtsec?8:5)};   // st.dtsec off = hours and minutes only
+}
+function fmtDate(v){
+  const {date,time}=dtParts(v);
+  return st.dtf===1?date:st.dtf===2?time:date+" "+time;   // st.dtf: 0 date + time, 1 date only, 2 time only, 3 date left / time right (one line, see rowB)
+}
+// Accepts 50000, 50.5, 50,5 and Indonesian style 50.000 or 1.250.000,50
+const NUMRE=/^\s*(\d{1,3}(\.\d{3})+(,\d+)?|\d+([.,]\d+)?)\s*$/;
+const isNum=s=>NUMRE.test(String(s));
+const parseNum=s=>{s=String(s).trim();return parseFloat(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)?s.replace(/\./g,"").replace(",","."):s.replace(",","."))};
+function calcTotal(){
+  const d=st.det,price=parseFloat(d.price)||0,vol=parseFloat(String(d.vol).replace(",","."))||0;
+  return d.auto?Math.round(price*vol*100)/100:(parseNum(d.total)||0);
+}
+
+/* ---------- Build the receipt as a list of lines ---------- */
+let logoImg=null,logoCanvas=null,logoBits=null;
+const PLACES=[["top","Above logo"],["head","Below header"],["det","Below transaction"],["bot","Bottom"]];
+
+/* Address as graphic text: each typed line is drawn to fit the 384-dot paper width (size shrinks automatically,
+   letter spacing is adjustable) and is printed as a bitmap like the logo */
+function addrImage(o){
+  const txt=o.v.split("\n").map(l=>l.trim()).filter(Boolean);
+  const m=document.createElement("canvas").getContext("2d");
+  if(!txt.length||!m)return [];
+  const rl=Math.max(0,+o.rl||0),rr=Math.max(0,+o.rr||0),u=Math.max(16,384-rl-rr);
+  const fam=o.ff==="m"?"'Courier New',Courier,monospace":"Arial,Helvetica,sans-serif";
+  const ls=+o.ls||0,fs0=Math.max(8,Math.min(48,+o.fs||24)),fnt=f=>(o.b?"bold ":"")+f+"px "+fam;
+  const wid=(t,f)=>{m.font=fnt(f);let w=0;for(const ch of t)w+=m.measureText(ch).width+ls;return Math.max(0,w-ls)};
+  const lines=txt.map(t=>{let f=fs0;while(f>5&&wid(t,f)>u)f-=0.5;return {t,f,w:wid(t,f),h:Math.round(f*1.3)}});
+  const H=lines.reduce((a,l)=>a+l.h,0);
+  const c=document.createElement("canvas");c.width=384;c.height=H;
+  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,384,H);x.fillStyle="#000";x.textBaseline="middle";
+  let y=0;
+  lines.forEach(l=>{
+    x.font=fnt(l.f);
+    let px=rl+Math.max(0,o.a==="r"?u-l.w:o.a==="c"?(u-l.w)/2:0);
+    for(const ch of l.t){x.fillText(ch,px,y+l.h/2);px+=x.measureText(ch).width+ls}
+    y+=l.h;
+  });
+  const img=x.getImageData(0,0,384,H),d=img.data,bits=new Uint8Array(384*H);
+  for(let i=0;i<384*H;i++){const v=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2]<170?0:255;bits[i]=v?0:1;d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255}
+  x.putImageData(img,0,0);
+  return [{img:1,cv:c,bits,h:H}];
+}
+function imgBytes(bits,w,h){
+  const wb=w/8,out=[ESC,0x61,0];
+  for(let y0=0;y0<h;y0+=128){
+    const rows=Math.min(128,h-y0);
+    out.push(GS,0x76,0x30,0,wb&255,wb>>8,rows&255,rows>>8);
+    for(let y=0;y<rows;y++)for(let bx=0;bx<wb;bx++){let b=0;for(let k=0;k<8;k++)b|=bits[(y0+y)*w+bx*8+k]<<(7-k);out.push(b)}
+  }
+  out.push(ESC,0x61,0);return out;
+}
+function build(){
+  if(st.custom)return buildCustom();
+  const d=st.det,price=parseFloat(d.price)||0,vol=parseFloat(String(d.vol).replace(",","."))||0,total=calcTotal();
+  // Volume accepts text or numbers: a plain number is shown with 2 decimals, anything else is printed as typed
+  const volTxt=/^\s*\d+([.,]\d+)?\s*$/.test(d.vol)?fmt(vol,2):String(d.vol).trim();
+  const cur=d.cur.trim()?d.cur.trim()+" ":"";
+  // Total accepts text or numbers: a number gets the currency prefix and decimals, text is printed as typed
+  const numTotal=d.auto||isNum(d.total), rawTotal=String(d.total).trim();
+  const totTxt=numTotal?cur+fmt(total,+d.dec):rawTotal, payAmt=numTotal?fmt(total,+d.dec):rawTotal;
+  const D="-".repeat(W);
+  const blank=n=>Array.from({length:Math.max(0,n)},()=>({t:""}));
+  const T=(lines,o)=>lines.map(t=>({t,bold:!!o.b}));
+  const fld=(o,pre="")=>o.v.trim()?T(al(pre+o.v,o.a),o):[];
+  // Address in small Font B: 42 columns, so a longer address fits on one line
+  const fldB=o=>!o.one?fld(o):o.v.trim()?al(o.v,o.a,WB).map(t=>({t,bold:!!o.b,fb:true})):[];
+  const FZ=[{w:W},{w:WB,fb:true},{w:W/2,wm:2},{w:W,hm:2},{w:W/2,wm:2,hm:2}];   // font sizes: normal, small, wide, tall, large
+  // Custom size: the number is width*10+height (11 and up), e.g. 13 = normal width, 3x tall; 23 = 2x wide, 3x tall
+  const zOf=(sz,d=FZ[0])=>{sz=+sz||0;if(sz>=11){const cw=Math.min(8,Math.max(1,Math.floor(sz/10))),ch=Math.min(8,Math.max(1,sz%10));return{w:Math.floor(W/cw),wm:cw>1?cw:undefined,hm:ch>1?ch:undefined}}return FZ[sz]||d};
+  const fldS=(o,pre="")=>{if(!o.v.trim())return [];const z=zOf(o.sz);return al(pre+o.v,o.a,z.w).map(t=>({t,bold:!!o.b,fb:z.fb,wm:z.wm,hm:z.hm}))};
+  // Address without auto wrap: every typed line stays one line; margins shrink the usable width, text beyond it is cut off
+  const fldN=o=>{
+    const z=zOf(o.sz,o.one?FZ[1]:FZ[0]),ml=Math.max(0,+o.ml||0),mr=Math.max(0,+o.mr||0),u=Math.max(1,z.w-ml-mr);
+    return o.v.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{
+      l=l.slice(0,u);
+      const g=o.a==="r"?u-l.length:o.a==="c"?Math.floor((u-l.length)/2):0;
+      return {t:" ".repeat(ml+g)+l,bold:!!o.b,fb:z.fb,wm:z.wm,hm:z.hm};
+    });
+  };
+  const fldA=o=>o.fit?addrImage(o):o.nw?fldN(o):o.sz?fldS(o):fldB(o);   // address: a chosen size overrides the old "small text" checkbox
+  const ex=p=>st.extras.filter(e=>e.place===p&&e.v.trim()).flatMap(e=>T(al(e.v,e.a),e));
+
+  // blank lines above / below the logo (only when a logo is loaded)
+  // 1. logo + header
+  const A=[...ex("top"),...(logoBits?[...blank(st.logo.sa),{logo:1},...blank(st.logo.sb)]:[]),...fldS(st.name),...fldS(st.code),...fldA(st.addr),...fldS(st.phone,"Telp. "),...ex("head")];
+
+  // 2. shift / no. trans / date + extra rows, in the order chosen in the form
+  fixOrd();
+  const lab=(k,v,o)=>k+" ".repeat(st.sp)+((o&&o.sep!=null&&o.sep!=="R")?o.sep:(st.colon?": ":" "))+v;   // st.sp = spaces before the colon; o.sep = this row's own separator (null = follow the block)
+  // label at the left edge, value flush right; a value too long for the line drops to its own right-aligned line
+  const kvLR=(k,v)=>{v=String(v).trim();if(k.length+1+v.length<=W)return[lr(k,v)];return[...(k?[k]:[]),...wrap(v).map(l=>" ".repeat(W-l.length)+l)]};
+  const cx=c=>!!(c.lab.trim()||String(c.v).trim());
+  const B=[];
+  const sameLine=()=>{
+    const L=lab(st.lab.shift,st.shift.v,st.shift),R=lab(st.lab.trans,st.trans.v,st.trans),bold=!!(st.shift.b||st.trans.b);
+    if(L.length+1+R.length<=W){
+      // No. Trans can be dragged along the line; it starts at column x1 (default: flush right)
+      const lo=L.length+1,hi=W-R.length,x1=st.trans.x1,x=(x1==null||isNaN(x1))?hi:Math.max(lo,Math.min(hi,Math.round(x1)));
+      const draw=c=>L+" ".repeat(c-L.length)+R;
+      return [{t:draw(x),bold,drag:"trans1",obj:{set x(v){st.trans.x1=v}},min:lo,max:hi,sx:x,draw}];
+    }
+    return T([lr(L,R)],{b:bold});
+  };
+  const rowB=e=>{
+    if(e==="shift")return st.shift.sep==="R"?T(kvLR(st.lab.shift,st.shift.v),st.shift):T(al(lab(st.lab.shift,st.shift.v,st.shift),st.shift.a),st.shift);
+    if(e==="dt"){
+      if(st.dtx.trim())return st.dt.sep==="R"?T(kvLR(st.lab.dt,st.dtx.trim()),st.dt):T(al(lab(st.lab.dt,st.dtx.trim(),st.dt),st.dt.a),st.dt);
+      if(st.dtf===3){   // date on the left, time flush right, one line
+        const p=dtParts(st.dt.v),L=lab(st.lab.dt,p.date,st.dt),tl=st.dtl.trim(),R=tl?lab(tl,p.time,st.dt):p.time;   // st.dtl = optional label for the time
+        return T(L.length+1+R.length<=W?[lr(L,R)]:[L,lr("",R)],st.dt);   // too long for one line: time drops to its own right-aligned line
+      }
+      return st.dt.sep==="R"?T(kvLR(st.lab.dt,fmtDate(st.dt.v)),st.dt):T(al(lab(st.lab.dt,fmtDate(st.dt.v),st.dt),st.dt.a),st.dt);
+    }   // st.dtx = date typed directly
+    if(e==="trans"){
+      if(st.trans.sep==="R")return T(kvLR(st.lab.trans,st.trans.v),st.trans);
+      const raw=wrap(lab(st.lab.trans,st.trans.v,st.trans)),fx=st.trans.x!=null&&!isNaN(st.trans.x),out=[];
+      const mx=Math.max(0,W-Math.max(...raw.map(l=>l.length)));
+      raw.forEach(l=>out.push({t:fx?" ".repeat(Math.max(0,Math.min(W-l.length,Math.round(st.trans.x))))+l:al(l,st.trans.a)[0],bold:!!st.trans.b,drag:"trans",obj:st.trans,max:mx,draw:x=>" ".repeat(Math.min(x,W-l.length))+l}));
+      return out;
+    }
+    if(e.sp)return blank(e.n);                           // manual Enter (blank lines)
+    const l=e.lab.trim(),v=String(e.v).trim();           // extra row
+    if(e.r)return T(kvLR(l,v),e);
+    return T(al(l&&v?lab(l,v):(l||v),e.a),e);
+  };
+  const idsB=st.ordB.filter(e=>typeof e==="object"?(e.sp||cx(e)):e==="shift"?st.shift.v.trim():e==="trans"?st.trans.v.trim():!!(st.dtx.trim()||st.dt.v));
+  const zB=zOf(st.szB);
+  withW(zB.w,()=>{
+    for(let i=0;i<idsB.length;i++){
+      const e=idsB[i],n=idsB[i+1];
+      if(st.same&&((e==="shift"&&n==="trans")||(e==="trans"&&n==="shift"))){B.push(...sameLine());i++;continue}
+      B.push(...rowB(e));
+    }
+  });
+  if(zB.fb||zB.wm||zB.hm)B.splice(0,B.length,...sizeLines(zB,B));
+
+  // 3. transaction details: one block, shared left margin so the colons line up
+  const rowMap={pump:[st.lab.pump,d.pump],product:[st.lab.product,d.product],price:[st.lab.price,cur+fmt(price,Number.isInteger(price)?0:2)],vol:[st.lab.vol,volTxt],total:[st.lab.total,totTxt,1],op:[st.lab.op,d.op]};
+  const zC=zOf(st.szC);
+  const C=sizeLines(zC,withW(zC.w,()=>{
+  const C=[];
+  // lr: label at the left edge, value flush right, no colon (kvLR is defined above)
+  const padC=Math.max(0,+d.pad||0);
+  st.ordC.forEach(e=>{
+    if(typeof e==="object"){                              // extra row
+      if(e.sp){C.push(...blank(e.n));return}              // manual Enter (blank lines)
+      if(!cx(e))return;
+      const l=e.lab.trim(),v=String(e.v).trim();
+      const lines=(e.r||d.lr)?kvLR(l,v):(l&&v?kv(l,v,padC):wrap(l||v));
+      lines.forEach(t=>C.push({t,bold:!!(e.b||d.b)}));
+      return;
+    }
+    const [k,v,isTotal]=rowMap[e];
+    if(String(v).trim())(d.lr?kvLR(k,v):kv(k,v,padC)).forEach(t=>C.push({t,bold:isTotal?!!d.totalB:!!d.b}));
+  });
+  const m=Math.max(0,...C.map(l=>l.t.length));
+  const pad=Math.max(0,d.a==="r"?W-m:d.a==="c"?Math.floor((W-m)/2):0);
+  C.forEach(l=>{if(l.t)l.t=" ".repeat(pad)+l.t});
+  return C;
+  }));
+  C.push(...ex("det"));
+
+  // 4. payment, 5. footer
+  const zE=zOf(st.szE);
+  const E=sizeLines(zE,withW(zE.w,()=>st.pay.v.trim()?[...T(al(st.pay.v.toUpperCase(),st.pay.a),st.pay),...(payAmt?T([lr("",payAmt)],st.pay):[])]:[]));
+  const z=zOf(st.foot.sz);
+  const footL=st.foot.v.trim()?al(st.foot.v,st.foot.a,z.w).map(t=>({t,bold:!!st.foot.b,fb:z.fb,wm:z.wm,hm:z.hm})):[];
+  const F=[...footL,...ex("bot")];
+
+  // Every text section can be dragged left/right in the preview: all its lines move together (clamped so nothing is cut off)
+  const shiftSec=(k,S)=>{
+    const cwOf=l=>l.fb?WB:l.wm?Math.floor(W/l.wm):W;
+    const cand=S.filter(l=>!l.logo&&!l.img&&!l.feed&&!l.drag&&(l.t||"").trim());
+    if(!cand.length)return S;
+    let mn=1e9,mx=1e9;
+    cand.forEach(l=>{const cw=cwOf(l),lead=l.t.length-l.t.trimStart().length,end=l.t.trimEnd().length;mn=Math.min(mn,lead*W/cw);mx=Math.min(mx,(cw-end)*W/cw)});
+    mn=Math.max(0,Math.floor(mn));mx=Math.max(0,Math.floor(mx));
+    const cur=Math.max(-mn,Math.min(mx,Math.round(+st.shx[k]||0)));
+    const obj={set x(v){st.shx[k]=v}};
+    return S.map(l=>{
+      if(!cand.includes(l))return l;
+      const cw=cwOf(l),lead=l.t.length-l.t.trimStart().length,body=l.t.trim();
+      const draw=v=>" ".repeat(Math.max(0,Math.min(cw-body.length,lead+Math.round(v*cw/W))))+body;
+      return {...l,t:draw(cur),drag:"sec"+k,obj,min:-mn,max:mx,sx:cur,draw};
+    });
+  };
+  // per-section line spacing (dots added to every line of that section)
+  const withLs=(k,S)=>{const v=+(st.ls&&st.ls[k])||0;return v?S.map(l=>(l.logo||l.img||l.feed)?l:{...l,ls:v}):S};
+  // Enter (blank lines) take the size of the line they follow, so a Tall or Small section gets matching Enters
+  const isTxt=l=>l&&!l.logo&&!l.img&&!l.feed;
+  const refOf=S=>{for(let i=S.length-1;i>=0;i--)if(isTxt(S[i]))return S[i];return null};
+  const firstOf=S=>S.find(isTxt)||null;
+  const blankL=(n,ref)=>Array.from({length:Math.max(0,n)},()=>(st.enf&&ref)?{t:"",fb:ref.fb,hm:ref.hm,ls:ref.ls}:{t:""});
+  const secs=[["A",shiftSec("A",withLs("A",A))],["B",shiftSec("B",withLs("B",B))],["C",shiftSec("C",withLs("C",C))],["E",shiftSec("E",withLs("E",E))],["F",shiftSec("F",withLs("F",F))]].filter(([k,s])=>s.length);
+  const out=[...blankL(st.top,firstOf(secs.length?secs[0][1]:[])),...feed(st.fTop)];
+  let prev=null,lastRef=null;
+  secs.forEach(([k,s],i)=>{
+    if(i){
+      // divider font size: auto = same size as the section above the line, or chosen by hand
+      const secSz={A:st.phone.sz,B:st.szB,C:st.szC,E:st.szE,F:st.foot.sz};
+      const zi=st.dsz==="auto"||st.dsz==null?(+secSz[prev]||0):(+st.dsz||0),dz=zOf(zi),sc=dz.w/W;
+      // spacing size: auto = follows the divider font; blank lines become dots scaled to that font's line height
+      const si=st.ssz==="auto"||st.ssz==null?zi:(+st.ssz||0),zs=zOf(si);
+      const U=Math.round((st.lh+24*((zs.hm||1)-1))*(zs.fb?0.7:1));
+      const gp=(zs.fb||zs.hm)?feed(st.gap*U):blank(st.gap);
+      out.push(...gp,...feed(st.dUp));
+      const sp=st.sep[prev];
+      if(st.dash&&sp.on){
+        const L=Math.max(4,Math.min(W,Math.round(+st.dlen)||W)),mx=L>=W?W-4:W-L;   // full length: the start can still be dragged right to shorten the line
+        const x=Math.max(0,Math.min(mx,Math.round(+sp.x||0)));
+        let it;
+        if(dz.w===W)it={t:" ".repeat(x)+patLine(st.dp,Math.min(L,W-x)),bold:!!st.dB,drag:"sep"+prev,obj:sp,max:mx,draw:x=>" ".repeat(x)+patLine(st.dp,Math.min(L,W-x))};
+        else{const xs=Math.round(x*sc),Ls=Math.max(4,Math.min(Math.round(L*sc),dz.w-xs));it={t:" ".repeat(xs)+patLine(st.dp,Ls),bold:!!st.dB}}   // other font size: same position and length, scaled to its column count
+        out.push(...sizeLines(dz,[it]));
+      }
+      out.push(...feed(st.dDn),...gp);
+    }
+    out.push(...s);prev=k;lastRef=refOf(s);
+    // manual enter(s) after the section: header (A), shift/trans/date (B), details (C), payment + footer (F, or E if there is no footer)
+    const bk=k==="E"?(F.length?null:"F"):k;
+    if(bk)out.push(...blankL(st.br[bk],refOf(s)));
+  });
+  out.push(...blankL(st.bottom,lastRef),...feed(st.fBot));
+  return out;
+}
+
+/* ---------- Drag a text line (No. Trans) left/right in the preview ---------- */
+let dragRows={};
+function makeDragRow(row,it){
+  row.classList.add("dragrow");
+  row.title=tr(it.drag==="trans"||it.drag==="trans1"?"Drag No. Trans in the preview to move it left or right.":"Drag this line in the preview to move it left or right.");
+  let sx=0,start=0,cw=8,on=false;
+  row.onpointerdown=e=>{
+    e.preventDefault();
+    const p=$("paper"),cs=getComputedStyle(p);
+    cw=(p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight))/W;   // one column in screen pixels
+    start=it.sx!=null?it.sx:it.t.length-it.t.trimStart().length;sx=e.clientX;on=true;
+    row.setPointerCapture(e.pointerId);row.classList.add("drag");
+  };
+  row.onpointermove=e=>{
+    if(!on)return;
+    const x=Math.max(it.min||0,Math.min(it.max,start+Math.round((e.clientX-sx)/cw)));
+    it.obj.x=x;
+    dragRows[it.drag].forEach(r=>{r.el.textContent=r.draw(x)});
+    if(it.drag==="trans")syncTransButtons();
+  };
+  const end=()=>{if(!on)return;on=false;row.classList.remove("drag");update()};
+  row.onpointerup=end;row.onpointercancel=end;
+  if(/^sec/.test(it.drag))row.ondblclick=()=>{it.obj.x=null;update()};   // double-click: back to the original position
+}
+function syncTransButtons(){document.querySelectorAll("[data-trans-align] button[data-v]").forEach(b=>b.setAttribute("aria-pressed","false"))}
+function render(){
+  if(IMP.on){renderImport();return}
+  const p=$("paper");
+  p.textContent="";
+  p.style.lineHeight=(st.lh*0.65)+"px";   // 384 dots = 32 columns wide on screen
+  dragRows={};
+  build().forEach(it=>{
+    if(it.feed){const g=mk("div");g.style.height=(it.feed*0.65)+"px";p.append(g)}
+    else if(it.logo){
+      logoCanvas.style.width=(logoBits.w/384*100)+"%";
+      logoCanvas.style.margin="0";
+      logoCanvas.style.marginLeft=(logoX()/384*100)+"%";
+      p.append(logoCanvas);
+    }else if(it.img){
+      it.cv.style.cssText="display:block;width:100%";p.append(it.cv);
+    }else{
+      const row=mk("div",it.bold?"b":null);row.textContent=it.t||" ";if(it.fb)row.style.fontSize=(W/WB*100)+"%";
+      if(it.wm||it.hm){const wm=it.wm||1,hm=it.hm||1;row.style.fontSize=(hm*100)+"%";if(wm!==hm){row.style.transform="scaleX("+(wm/hm)+")";row.style.transformOrigin="0 0"}}
+      row.style.lineHeight=(lineH(it)*0.65)+"px";
+      if(it.drag){(dragRows[it.drag]=dragRows[it.drag]||[]).push({el:row,draw:it.draw});makeDragRow(row,it)}
+      p.append(row);
+    }
+  });
+}
+function update(){
+  if(totalInp){
+    if(st.det.auto){const t=calcTotal();st.det.total=String(t);totalInp.value=t}
+  }
+  render();save();
+}
+
+/* ---------- Logo: convert to 1-bit for the printer ---------- */
+function logoX(){
+  if(!logoBits)return 0;
+  const max=384-logoBits.w;
+  let x=st.logo.x;
+  if(x==null||isNaN(x))x=st.logo.a==="l"?0:st.logo.a==="r"?max:Math.round(max/2);
+  return Math.max(0,Math.min(max,Math.round(x)));
+}
+function enableLogoDrag(c){
+  c.classList.add("logo");c.title=tr("Drag the logo in the preview to move it left or right.");
+  let sx=0,sPos=0,k=1;
+  c.onpointerdown=e=>{
+    e.preventDefault();
+    sx=e.clientX;sPos=logoX();
+    const r=c.getBoundingClientRect();k=logoBits.w/Math.max(1,r.width);   // dots per screen pixel
+    c.setPointerCapture(e.pointerId);c.classList.add("drag");
+  };
+  c.onpointermove=e=>{
+    if(!c.classList.contains("drag"))return;
+    const max=384-logoBits.w;
+    st.logo.x=Math.max(0,Math.min(max,Math.round(sPos+(e.clientX-sx)*k)));
+    c.style.marginLeft=(st.logo.x/384*100)+"%";
+    syncAlignButtons();
+  };
+  const end=e=>{if(!c.classList.contains("drag"))return;c.classList.remove("drag");save()};
+  c.onpointerup=end;c.onpointercancel=end;
+}
+function syncAlignButtons(){document.querySelectorAll("[data-logo-align] button[data-v]").forEach(b=>b.setAttribute("aria-pressed",String(st.logo.x==null&&st.logo.a===b.dataset.v)))}
+function processLogo(){
+  if(!logoImg){logoCanvas=null;logoBits=null;render();return}
+  const w=Math.min(384,Math.max(8,Math.round(+st.logo.w/8)*8));
+  const nw=logoImg.naturalWidth||300,nh=logoImg.naturalHeight||300;
+  const h=Math.max(1,Math.round(nh*w/nw));
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  const ctx=c.getContext("2d");
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(logoImg,0,0,w,h);
+  const img=ctx.getImageData(0,0,w,h),px=img.data;
+  const g=new Float32Array(w*h),bits=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++)g[i]=0.299*px[i*4]+0.587*px[i*4+1]+0.114*px[i*4+2];
+  const th=+st.logo.t,dither=st.logo.d==="1";
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x,old=g[i],nv=old<th?0:255,e=old-nv;
+    bits[i]=nv?0:1;
+    if(dither){
+      if(x+1<w)g[i+1]+=e*7/16;
+      if(y+1<h){if(x>0)g[i+w-1]+=e*3/16;g[i+w]+=e*5/16;if(x+1<w)g[i+w+1]+=e/16}
+    }
+    px[i*4]=px[i*4+1]=px[i*4+2]=nv;px[i*4+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  logoCanvas=c;logoBits={w,h,bits};enableLogoDrag(c);
+  render();save();
+}
+function loadLogo(src,persist){
+  const im=new Image();
+  im.onload=()=>{logoImg=im;processLogo();if(persist){try{localStorage.setItem("rcpt-logo",src)}catch(e){}syncTpl()}};
+  im.onerror=()=>setStatus(tr("Could not read that image."),true);
+  im.src=src;
+}
+function removeLogo(){logoImg=null;const f=$("logo");if(f)f.value="";try{localStorage.removeItem("rcpt-logo")}catch(e){}processLogo()}
+function logoBytes(){
+  const {w,h,bits}=logoBits,x0=logoX();
+  const tw=Math.min(384,Math.ceil((x0+w)/8)*8),wb=tw/8,out=[ESC,0x61,0];   // left-aligned; the offset is padded in white
+  for(let y0=0;y0<h;y0+=128){            // bands of 128 rows keep small printer buffers happy
+    const rows=Math.min(128,h-y0);
+    out.push(GS,0x76,0x30,0,wb&255,wb>>8,rows&255,rows>>8);
+    for(let y=0;y<rows;y++)for(let bx=0;bx<wb;bx++){
+      let b=0;
+      for(let k=0;k<8;k++){
+        const col=bx*8+k-x0;
+        b|=((col>=0&&col<w)?bits[(y0+y)*w+col]:0)<<(7-k);
+      }
+      out.push(b);
+    }
+  }
+  out.push(ESC,0x61,0);
+  return out;
+}
+
+/* ---------- ESC/POS bytes ---------- */
+function toBytes(){
+  const by=[ESC,0x40,ESC,0x33,st.lh];     // reset, set line height
+  const push=s=>{for(const ch of s){const c=ch.charCodeAt(0);by.push(c<128?c:0x3F)}};
+  for(const it of build()){
+    if(it.feed){for(let n=it.feed;n>0;n-=255)by.push(ESC,0x4A,Math.min(255,n));continue}   // ESC J n = feed n dots
+    if(it.logo){logoBytes().forEach(b=>by.push(b));continue}
+    if(it.img){imgBytes(it.bits,384,it.h).forEach(b=>by.push(b));continue}
+    const wm=it.wm||1,hm=it.hm||1;
+    by.push(ESC,0x45,it.bold?1:0,ESC,0x4D,it.fb?1:0);   // ESC M 1 = small Font B
+    by.push(GS,0x21,((wm-1)<<4)|(hm-1),ESC,0x33,lineH(it));   // GS ! = width/height x1 or x2, ESC 3 = line height
+    push(it.t.replace(/\s+$/,""));by.push(0x0A);
+  }
+  by.push(ESC,0x45,0,ESC,0x4D,0,GS,0x21,0,ESC,0x33,st.lh);
+  return new Uint8Array(by);
+}
+
+/* ---------- Form builders ---------- */
+const ICON={
+  l:'<svg viewBox="0 0 16 16"><path d="M2 3h12M2 6.5h8M2 10h12M2 13.5h6"/></svg>',
+  c:'<svg viewBox="0 0 16 16"><path d="M2 3h12M4 6.5h8M2 10h12M5 13.5h6"/></svg>',
+  r:'<svg viewBox="0 0 16 16"><path d="M2 3h12M6 6.5h8M2 10h12M8 13.5h6"/></svg>'
+};
+// Position (left/center/right) and bold buttons for an object o. Pass null to leave one out.
+function ctl(o,ak="a",bk="b"){
+  const parts=[];
+  if(ak){
+    const s=mk("span","seg");
+    [["l","Left"],["c","Center"],["r","Right"]].forEach(([v,t])=>{
+      const b=mk("button");b.type="button";b.title=tr(t);b.setAttribute("aria-label",tr(t));b.dataset.v=v;b.innerHTML=ICON[v];
+      b.onclick=()=>{o[ak]=v;if("x" in o)o.x=null;paint();update()};s.append(b);
+    });
+    parts.push(s);
+  }
+  if(bk){
+    const s=mk("span","seg"),b=mk("button",null,"B");
+    b.type="button";b.title=tr("Bold");b.setAttribute("aria-label",tr("Bold"));b.style.fontWeight="700";
+    b.onclick=()=>{o[bk]=o[bk]?0:1;paint();update()};s.append(b);parts.push(s);
+  }
+  function paint(){parts.forEach(s=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v?(o[ak]===b.dataset.v&&!("x" in o&&o.x!=null)):!!o[bk]))))}
+  paint();
+  return parts;
+}
+function sec(title,open){
+  const d=mk("details");d.open=!!open;
+  const b=mk("div","body");d.append(mk("summary",null,title),b);$("edit").append(d);
+  // accordion: opening one section closes the others, so the page stays short
+  d.addEventListener("toggle",()=>{if(d.open)document.querySelectorAll("#edit>details").forEach(x=>{if(x!==d)x.open=false})});
+  return b;
+}
+// Rarely used options live in a collapsed group at the bottom of a section
+function adv(box,title){
+  const d=mk("details","adv"),b=mk("div","body");
+  d.append(mk("summary",null,title||"Advanced options"),b);box.append(d);return b;
+}
+function row(box,label,o,opt={}){
+  const k=opt.k||"v",f=mk("div","f"),line=mk("div","line");
+  const inp=mk(opt.area?"textarea":"input");
+  if(opt.area)inp.rows=opt.rows||3;else inp.type=opt.type||"text";
+  if(opt.step)inp.step=opt.step;
+  if(opt.type==="number")inp.inputMode="decimal";
+  inp.value=o[k];inp.setAttribute("aria-label",tr(label));
+  inp.oninput=()=>{o[k]=inp.value;update()};
+  line.append(inp);
+  if(opt.fmt!==false)ctl(o).forEach(x=>line.append(x));
+  f.append(mk("label",null,label),line);box.append(f);
+  return inp;
+}
+function ctlRow(box,label,o,ak,bk){
+  const f=mk("div","f"),line=mk("div","line");
+  ctl(o,ak,bk).forEach(x=>line.append(x));
+  f.append(mk("label",null,label),line);box.append(f);
+}
+function chk(box,label,o,k,fn){
+  const l=mk("label","chk"),i=mk("input");i.type="checkbox";i.checked=!!o[k];
+  i.onchange=()=>{o[k]=i.checked;(fn||update)()};
+  l.append(i,document.createTextNode(tr(label)));box.append(l);return i;
+}
+function rng(box,label,o,k,min,max,step,fn){
+  const f=mk("div","f"),lab=mk("label",null,tr(label)+": "),v=mk("span",null,o[k]),i=mk("input");
+  lab.append(v);i.type="range";i.min=min;i.max=max;i.step=step;i.value=o[k];
+  i.oninput=()=>{o[k]=+i.value;v.textContent=i.value;fn()};
+  f.append(lab,i);box.append(f);
+}
+function sel(box,label,o,k,opts,fn){
+  const f=mk("div","f"),s=mk("select");
+  opts.forEach(([v,t])=>{const op=mk("option",null,t);op.value=v;s.append(op)});
+  s.value=String(o[k]);s.onchange=()=>{o[k]=typeof o[k]==="number"?+s.value:s.value;(fn||update)()};
+  f.append(mk("label",null,label),s);box.append(f);return f;
+}
+// Font size select with a Custom option (width x height, 1 to 4). wide=false hides the width (sections that need all 32 columns)
+function szSel(box,label,o,k,opts,wide){
+  const f=mk("div","f"),s=mk("select"),cu=mk("div","two"),wf=mk("div","f"),hf=mk("div","f"),wi=mk("input"),hi=mk("input");
+  [...opts,["c","Custom size"]].forEach(([v,t])=>{const op=mk("option",null,t);op.value=v;s.append(op)});
+  const c0=+o[k]||0,isC=c0>=11;
+  wi.value=isC&&wide?Math.min(4,Math.floor(c0/10)):(wide?2:1);
+  hi.value=isC?Math.min(4,Math.max(1,c0%10)):3;
+  [wi,hi].forEach(i=>{i.type="number";i.min=1;i.max=4;i.step=1;i.inputMode="numeric"});
+  const apply=()=>{const w=wide?Math.min(4,Math.max(1,Math.round(+wi.value)||1)):1,h=Math.min(4,Math.max(1,Math.round(+hi.value)||1));o[k]=w*10+h;update()};
+  wi.oninput=hi.oninput=apply;
+  s.value=isC?"c":String(o[k]);
+  cu.style.display=isC?"":"none";if(!wide)cu.style.gridTemplateColumns="1fr";
+  s.onchange=()=>{if(s.value==="c"){cu.style.display="";apply()}else{cu.style.display="none";o[k]=+s.value;update()}};
+  wf.append(mk("label",null,"Width (x1 to x4)"),wi);hf.append(mk("label",null,"Height (x1 to x4)"),hi);
+  if(wide)cu.append(wf);cu.append(hf);
+  f.append(mk("label",null,label),s,cu);box.append(f);return f;
+}
+function num(box,label,o,k,min,max){
+  const f=mk("div","f"),i=mk("input");
+  i.type="number";i.min=min;i.max=max;i.step=1;i.inputMode="numeric";i.value=o[k];
+  i.oninput=()=>{o[k]=Math.min(max,Math.max(min,Math.round(+i.value||0)));update()};
+  f.append(mk("label",null,label),i);box.append(f);
+}
+// Row order editor: standard rows can be moved up/down, extra rows can also be edited, removed and added
+function orderBox(box,key,names){
+  const f=mk("div","f"),list=mk("div");list.style.display="grid";list.style.gap="8px";
+  const arr=()=>st[key];
+  const draw=()=>{
+    list.textContent="";
+    arr().forEach((e,i)=>{
+      const custom=typeof e==="object";
+      const c=mk("div","box"),line=mk("div","line"),mv=mk("span","seg");
+      const move=(dx,sym,tt)=>{const b=mk("button",null,sym);b.type="button";b.title=tr(tt);b.setAttribute("aria-label",tr(tt));
+        b.onclick=()=>{const j=i+dx,a=arr();if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];draw();update()};
+        b.disabled=(i+dx<0||i+dx>=arr().length);mv.append(b)};
+      move(-1,"\u25B2","Move up");move(1,"\u25BC","Move down");
+      if(custom&&e.sp){
+        const n=mk("span",null,tr("Enter (blank line)")),ni=mk("input"),nl=mk("span",null,tr("Lines"));
+        n.style.flex="1 1 auto";n.style.fontWeight="600";nl.style.fontSize="12px";
+        ni.type="number";ni.min=1;ni.max=5;ni.step=1;ni.inputMode="numeric";ni.value=e.n;ni.style.width="64px";
+        ni.setAttribute("aria-label",tr("Lines"));
+        ni.oninput=()=>{e.n=Math.min(5,Math.max(1,Math.round(+ni.value)||1));update()};
+        const rm=mk("button","danger","Remove");rm.type="button";
+        rm.onclick=()=>{arr().splice(i,1);draw();update()};
+        line.style.alignItems="center";line.append(mv,n,nl,ni,rm);c.append(line);
+      }else if(!custom){
+        const n=mk("span",null,names[e]);n.style.flex="1 1 auto";n.style.fontWeight="600";
+        line.style.alignItems="center";line.append(mv,n);c.append(line);
+      }else{
+        const li=mk("input"),vi=mk("input"),top=mk("div","line");
+        li.type=vi.type="text";li.value=e.lab;vi.value=e.v;
+        li.placeholder=tr("Row label");vi.placeholder=tr("Row value");
+        li.setAttribute("aria-label",tr("Row label"));vi.setAttribute("aria-label",tr("Row value"));
+        li.oninput=()=>{e.lab=li.value;update()};vi.oninput=()=>{e.v=vi.value;update()};
+        top.append(li,vi);
+        line.style.alignItems="center";
+        line.append(mv);
+        chk(line,"Value on the right edge",e,"r");
+        ctl(e,null,"b").forEach(x=>line.append(x));
+        const rm=mk("button","danger","Remove");rm.type="button";
+        rm.onclick=()=>{arr().splice(i,1);draw();update()};
+        line.append(rm);c.append(top,line);
+      }
+      list.append(c);
+    });
+  };
+  draw();
+  const add=mk("div","row");
+  const mkBtn=(txt,o)=>{const b=mk("button",null,txt);b.type="button";b.onclick=()=>{arr().push(Object.assign({lab:"",v:"",r:1,a:"l",b:0},o));draw();update();if(!o){const t=list.querySelectorAll("input[type=text]");if(t.length)t[t.length-2].focus()}};add.append(b)};
+  mkBtn("+ Add row");
+  mkBtn("+ Vehicle No.",{lab:"Vehicle No.",v:"Not Entered"});
+  mkBtn("+ Enter",{sp:1,n:1});
+  f.append(mk("label",null,"Row order and extra rows"),list,add);
+  box.append(f);
+}
+function drawExtras(){
+  const box=$("extras");if(!box)return;box.textContent="";
+  if(!st.extras.length)box.append(mk("p","hint","No extra text yet. Use the button below to add one."));
+  st.extras.forEach((e,i)=>{
+    const c=mk("div","box"),t=mk("textarea"),line=mk("div","line"),s=mk("select"),r=mk("button","danger","Remove");
+    t.rows=2;t.value=e.v;t.placeholder=tr("Type any text");t.setAttribute("aria-label",tr("Extra text ")+(i+1));
+    t.oninput=()=>{e.v=t.value;update()};
+    ctl(e).forEach(x=>line.append(x));
+    PLACES.forEach(([v,n])=>{const o=mk("option",null,n);o.value=v;s.append(o)});
+    s.value=e.place;s.setAttribute("aria-label",tr("Place text"));s.onchange=()=>{e.place=s.value;update()};
+    r.type="button";r.onclick=()=>{st.extras.splice(i,1);drawExtras();update()};
+    line.append(s,r);c.append(t,line);box.append(c);
+  });
+}
+
+// Separator between a label and its value, per row (Auto = follow the block's colon setting)
+function sepSel(box,label,o){
+  const s=mk("select");
+  [["auto","Auto (block setting)"],[": ","Label: value"],[":","Label:value (no space)"],[" ","Label value (no colon)"],["","Label+value (nothing between)"],["R","Label left, value on right edge"]]
+    .forEach(([v,t])=>{const op=mk("option",null,t);op.value=v;s.append(op)});
+  s.value=o.sep==null?"auto":o.sep;
+  s.title=tr("Separator after label");s.setAttribute("aria-label",tr("Separator after label"));
+  s.onchange=()=>{o.sep=s.value==="auto"?null:s.value;update()};
+  const f=mk("div","f");f.append(mk("label",null,label),s);box.append(f);
+}
+let totalInp=null;
+function buildForm(){
+  fixOrd();
+  let b=sec("Templates");
+  {
+    const slots=mk("div","row");
+    tpls.forEach((t,i)=>{
+      const bt=mk("button",i===activeT?"primary":null);bt.type="button";
+      bt.textContent=(i+1)+". "+(t?t.name:"+ "+tr("Empty"));
+      bt.onclick=()=>t?switchTpl(i):newTpl(i);
+      slots.append(bt);
+    });
+    b.append(slots);
+    const acts=mk("div","row");
+    const act=(label,fn,cls)=>{const x=mk("button",cls||null,label);x.type="button";x.onclick=fn;acts.append(x)};
+    act("Rename",renameTpl);act("Duplicate",dupTpl);act("Delete",deleteTpl,"danger");
+    act("Import .db",()=>fi.click());act("Export .db",exportDb);act("Export image",exportImage);act("Export PDF",exportPdf);act("Export DOCX",exportDocx);
+    const fi=mk("input");fi.type="file";fi.accept=".db,.json,application/json";fi.hidden=true;
+    fi.onchange=()=>{if(fi.files[0])importDb(fi.files[0]);fi.value=""};
+    b.append(acts,fi,mk("p","hint","Changes are saved automatically into the selected template. Use Export .db to back up a template or move it to another device."));
+  }
+  importSection();
+  b=sec("Logo");
+  const f=mk("div","f");f.innerHTML='<label>'+tr("Image (PNG, JPG or SVG)")+'</label><input type="file" id="logo" accept="image/*">';b.append(f);
+  $("logo").onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>loadLogo(r.result,true);r.readAsDataURL(file)};
+  rng(b,"Width (dots, max 384)",st.logo,"w",64,384,8,processLogo);
+  ctlRow(b,"Position",st.logo,"a",null);
+  b.lastElementChild.querySelector(".seg").dataset.logoAlign="1";
+  b.append(mk("p","hint",tr("Drag the logo in the preview to move it left or right.")));
+  num(b,"Space above logo (blank lines)",st.logo,"sa",0,10);
+  num(b,"Space below logo (blank lines)",st.logo,"sb",0,10);
+  {
+    const a=adv(b);
+    rng(a,"Darkness cutoff",st.logo,"t",1,254,1,processLogo);
+    sel(a,"Style",st.logo,"d",[["0","Sharp (black and white)"],["1","Dithered (photos)"]],processLogo);
+    const rb=mk("button","danger","Remove logo");rb.type="button";rb.onclick=removeLogo;a.append(rb);
+  }
+
+  if(st.custom){customForm();return}
+  b=sec("Header");
+  const HSZ=[[0,"Normal (32 chars/line)"],[1,"Small (42 chars/line)"],[2,"Wide (16 chars/line)"],[3,"Tall (32 chars/line)"],[4,"Large (16 chars/line)"]];
+  row(b,"Business name",st.name);
+  row(b,"Site code",st.code);
+  row(b,"Address",st.addr,{area:1,rows:2});
+    const fit=mk("div","stack");
+    chk(b,"Full-width address: no character limit, each line stretches to the paper edges",st.addr,"fit",()=>{fit.style.display=st.addr.fit?"":"none";update()});
+    fit.style.display=st.addr.fit?"":"none";
+    rng(fit,"Fit mode: text size (px, maximum)",st.addr,"fs",10,40,1,update);
+    rng(fit,"Fit mode: letter spacing (dots)",st.addr,"ls",-3,6,1,update);
+    rng(fit,"Address left margin (dots, 0 = paper edge)",st.addr,"rl",0,150,2,update);
+    rng(fit,"Address right margin (dots, 0 = paper edge)",st.addr,"rr",0,150,2,update);
+    sel(fit,"Fit mode: font",st.addr,"ff",[["s","Sans (compact)"],["m","Monospace"]]);
+    b.append(fit);
+  row(b,"Phone",st.phone);
+  {
+    const a=adv(b);
+    chk(a,"Small text: fit up to 42 characters per line",st.addr,"one");
+    chk(a,"No auto wrap: one line per typed line (extra text is cut off)",st.addr,"nw");
+    const m=mk("div","two");a.append(m);
+    num(m,"Address left margin (characters)",st.addr,"ml",0,30);
+    num(m,"Address right margin (characters)",st.addr,"mr",0,30);
+    num(a,"Enter after this section (blank lines)",st.br,"A",0,5);
+  }
+
+  b=sec("Shift, No. Trans and Date");
+  row(b,"Shift",st.shift);
+  row(b,"No. Trans",st.trans);
+  {const seg=b.lastElementChild.querySelector(".seg");if(seg)seg.dataset.transAlign="1"}
+  b.append(mk("p","hint",tr("Drag No. Trans in the preview to move it left or right.")));
+  const dtInp=row(b,"Date and time",st.dt,{type:"datetime-local",step:1});
+  const A2=adv(b);
+  {
+    // Hour / minute / second typed directly (the date picker on phones often hides the seconds)
+    const f=mk("div","f"),line=mk("div","row");
+    f.append(mk("label",null,"Time: hour, minute, second"));
+    const MAX=[23,59,59],NAMES=["Hour","Minute","Second"];
+    const parts=()=>{const a=((st.dt.v||"").split("T")[1]||"00:00:00").split(":");while(a.length<3)a.push("00");return a.slice(0,3).map(x=>x.slice(0,2).padStart(2,"0"))};
+    const fields=NAMES.map((nm,k)=>{
+      const i=mk("input");i.type="number";i.min=0;i.max=MAX[k];i.step=1;i.inputMode="numeric";
+      i.style.width="78px";i.placeholder=tr(nm);i.setAttribute("aria-label",tr(nm));
+      i.oninput=()=>{
+        if(i.value==="")return;
+        const n=Math.max(0,Math.min(MAX[k],Math.floor(+i.value)||0)),a=parts();a[k]=String(n).padStart(2,"0");
+        const d=(st.dt.v||nowStr()).split("T")[0];
+        st.dt.v=d+"T"+a.join(":");dtInp.value=st.dt.v;update();
+      };
+      i.onblur=()=>sync();
+      return i;
+    });
+    const sync=()=>{const a=parts();fields.forEach((i,k)=>{if(document.activeElement!==i)i.value=a[k]})};
+    dtInp.addEventListener("input",sync);
+    sync();
+    const now=mk("button",null,"Now");now.type="button";
+    now.onclick=()=>{st.dt.v=nowStr();dtInp.value=st.dt.v;sync();update()};
+    let colon2=null;
+    fields.forEach((i,k)=>{line.append(i);if(k<2){const c=mk("span");c.textContent=":";c.style.alignSelf="center";line.append(c);colon2=c}});
+    line.append(now);f.append(line);A2.append(f);
+    // seconds are optional: off = the receipt shows hours and minutes only
+    const applySec=()=>{fields[2].style.display=colon2.style.display=st.dtsec?"":"none";dtInp.step=st.dtsec?1:60};
+    chk(A2,"Show seconds",st,"dtsec",()=>{applySec();update()});
+    applySec();
+    sel(A2,"Date format",st,"dtf",[[0,"Date and time"],[1,"Date only (dd/mm/yyyy)"],[2,"Time only"],[3,"Date left, time right"]]);
+    row(A2,"Time label for \"Date left, time right\" (optional, e.g. Jam)",st,{k:"dtl",fmt:false});
+    row(A2,"Type the date directly (leave empty to use the date picker)",st,{k:"dtx",fmt:false});
+  }
+  sepSel(A2,"Shift separator",st.shift);
+  sepSel(A2,"No. Trans separator",st.trans);
+  sepSel(A2,"Date separator",st.dt);
+  chk(A2,"Show Shift (left) and No. Trans (right) on one line",st,"same");
+  chk(A2,"Show colon (:) after labels",st,"colon");
+  num(A2,"Spaces before the colon",st,"sp",0,10);
+  orderBox(A2,"ordB",{shift:"Shift",trans:"No. Trans",dt:"Date and time"});
+  A2.append(mk("p","hint","Shift and No. Trans share one line only when they are next to each other."));
+  num(A2,"Enter after this section (blank lines)",st.br,"B",0,5);
+
+  b=sec("Transaction details",true);
+  const g=mk("div","two");b.append(g);
+  row(g,"Island / pump",st.det,{k:"pump",fmt:false});
+  row(g,"Product",st.det,{k:"product",fmt:false});
+  row(g,"Price per liter",st.det,{k:"price",type:"number",step:"any",fmt:false});
+  row(g,"Volume (L)",st.det,{k:"vol",fmt:false});
+  totalInp=row(g,"Total",st.det,{k:"total",fmt:false});
+  row(g,"Operator",st.det,{k:"op",fmt:false});
+  const autoChk=chk(b,"Calculate total from price × volume",st.det,"auto");
+  // typing in Total switches to manual mode, so text and numbers can be entered freely
+  totalInp.oninput=()=>{st.det.auto=false;autoChk.checked=false;st.det.total=totalInp.value;update()};
+  {
+    const a=adv(b);
+    const g2=mk("div","two");a.append(g2);
+    row(g2,"Currency prefix",st.det,{k:"cur",fmt:false});
+    sel(g2,"Total decimals",st.det,"dec",[[0,"0"],[2,"2"]]);
+    chk(a,"Label on the left, value on the right (no colon)",st.det,"lr");
+    num(a,"Label width (spaces up to the colon; 0 = no alignment)",st.det,"pad",0,14);
+    ctlRow(a,"Block position and bold",st.det,"a","b");
+    ctlRow(a,"Total line bold",st.det,null,"totalB");
+    orderBox(a,"ordC",{pump:"Island / pump",product:"Product",price:"Price per liter",vol:"Volume (L)",total:"Total",op:"Operator"});
+    num(a,"Enter after this section (blank lines)",st.br,"C",0,5);
+  }
+
+  b=sec("Payment and footer");
+  row(b,"Payment method",st.pay);
+  row(b,"Footer note",st.foot,{area:1,rows:2});
+  {
+    const a=adv(b);
+    num(a,"Enter after this section (blank lines)",st.br,"F",0,5);
+  }
+
+  b=sec("Receipt labels");
+  const lb=mk("div","two");b.append(lb);
+  [["shift","Shift label"],["trans","No. Trans label"],["dt","Date label"],["pump","Island / pump label"],["product","Product label"],["price","Price label"],["vol","Volume label"],["total","Total label"],["op","Operator label"]]
+    .forEach(([k,n])=>row(lb,n,st.lab,{k,fmt:false}));
+  const pr=mk("div","row");
+  [["Use Indonesian labels",LAB_ID],["Use English labels",LAB_EN]].forEach(([n,set])=>{const x=mk("button",null,n);x.type="button";x.onclick=()=>{Object.assign(st.lab,set);rebuild()};pr.append(x)});
+  b.append(pr);
+
+  b=sec("Extra text boxes");
+  const ex=mk("div");ex.id="extras";ex.style.display="grid";ex.style.gap="10px";b.append(ex);
+  const add=mk("button",null,"+ Add text box");add.type="button";
+  add.onclick=()=>{st.extras.push({v:"",a:"c",b:0,place:"bot"});drawExtras();update();const t=ex.querySelectorAll("textarea");t[t.length-1].focus()};
+  b.append(add);
+
+  b=sec("Font");
+  b.append(mk("p","hint","Font size per part of the receipt. Small = 42 characters per line, Tall = double height, Wide = double width (16 characters per line), Large = both."));
+  b.append(mk("p","hint","Custom size: pick Custom size, then set width and height from x1 to x4. Wider letters mean fewer characters per line (x2 = 16, x3 = 10, x4 = 8). Shift / No. Trans / Date and Transaction details can only change height."));
+  const BSZ3=[[0,"Normal (32 chars/line)"],[1,"Small (42 chars/line)"],[3,"Tall (32 chars/line)"]];
+  szSel(b,"Business name font size",st.name,"sz",HSZ,true);
+  szSel(b,"Site code font size",st.code,"sz",HSZ,true);
+  szSel(b,"Address font size",st.addr,"sz",HSZ,true);
+  b.append(mk("p","hint","An address size chosen here overrides \"Small text\" in Header > Advanced options."));
+  szSel(b,"Phone font size",st.phone,"sz",HSZ,true);
+  szSel(b,"Shift / No. Trans / Date font size",st,"szB",BSZ3,false);
+  szSel(b,"Transaction details font size",st,"szC",BSZ3,false);
+  szSel(b,"Payment font size",st,"szE",HSZ,true);
+  szSel(b,"Footer font size",st.foot,"sz",HSZ,true);
+  b.append(mk("p","hint","Bold for each part is set with the B button in its own section. Dragging No. Trans in the preview only works at Normal size."));
+
+  b=sec("Dashed lines");
+  chk(b,"Dashed lines between sections",st,"dash");
+  chk(b,"Line after header (Telp.)",st.sep.A,"on");
+  chk(b,"Line after Shift / No. Trans / Date",st.sep.B,"on");
+  chk(b,"Line after transaction details",st.sep.C,"on");
+  chk(b,"Line after payment",st.sep.E,"on");
+  {
+    const ci=mk("input");ci.type="text";ci.maxLength=8;ci.placeholder=tr("Pattern (e.g. -=)");ci.setAttribute("aria-label",tr("Custom pattern"));
+    const preset=DASHES.some(([v])=>v===st.dp),tmp={v:preset?st.dp:"__c"};
+    ci.value=preset?"":st.dp;ci.style.display=preset?"none":"";
+    ci.oninput=()=>{st.dp=ci.value.replace(/[^\x20-\x7E]/g,"");update()};
+    sel(b,"Line style",tmp,"v",[...DASHES,["__c","Custom pattern"]],()=>{
+      if(tmp.v==="__c"){ci.style.display="";if(!ci.value)ci.value=st.dp.trim()?st.dp:"-=";st.dp=ci.value}
+      else{ci.style.display="none";st.dp=tmp.v}
+      update();
+    });
+    b.append(ci);
+  }
+  sel(b,"Line font size",st,"dsz",[["auto","Auto (follow the section above the line)"],...HSZ]);
+  rng(b,"Line length (characters)",st,"dlen",4,32,1,update);
+  chk(b,"Bold line (thicker)",st,"dB");
+  {
+    const f=mk("div","f"),r=mk("div","row");
+    [["l","Left"],["c","Center"],["r","Right"]].forEach(([a,t])=>{
+      const x=mk("button",null,t);x.type="button";
+      x.onclick=()=>{const L=Math.max(4,Math.min(W,Math.round(+st.dlen)||W)),v=a==="l"?0:a==="c"?Math.floor((W-L)/2):W-L;for(const k in st.sep)st.sep[k].x=v;update()};
+      r.append(x);
+    });
+    f.append(mk("label",null,"Line position (all lines)"),r);b.append(f);
+  }
+  b.append(mk("p","hint",tr("Drag a dashed line in the preview to move its start left or right.")));
+
+  b=sec("Spacing");
+  const sp=mk("div","two");b.append(sp);
+  num(sp,"Space at top (blank lines)",st,"top",0,10);
+  num(sp,"Space at bottom (blank lines)",st,"bottom",0,10);
+  num(sp,"Space between sections",st,"gap",0,3);
+  rng(b,"Line height (dots)",st,"lh",24,60,1,update);
+  chk(b,"Enter (blank lines) follows the font size of its section",st,"enf");
+  rng(b,"Line spacing: header (dots)",st.ls,"A",-6,30,1,update);
+  rng(b,"Line spacing: shift / no. trans / date (dots)",st.ls,"B",-6,30,1,update);
+  rng(b,"Line spacing: transaction details (dots)",st.ls,"C",-6,30,1,update);
+  rng(b,"Line spacing: payment (dots)",st.ls,"E",-6,30,1,update);
+  rng(b,"Line spacing: footer (dots)",st.ls,"F",-6,30,1,update);
+  b.append(mk("p","hint","Line spacing adds (or removes, if negative) space on every line of that section, on top of the line height. Tall and Large lines already get extra height automatically. With Enter following the font size, blank lines match the size of the line above them (Small is about 70%)."));
+  sel(b,"Spacing around dividers follows",st,"ssz",[["auto","Auto (same as the divider font size)"],...HSZ]);
+  b.append(mk("p","hint","Space between sections grows or shrinks with the chosen size (Small is about 70%, Tall and Large are double). The fine dot adjustments below stay exact."));
+  {
+    const a=adv(b,"Fine adjustment (dots)");
+    a.append(mk("p","hint","1 dot is about 0.125 mm. These values add space finer than a blank line (one blank line = the line height above)."));
+    rng(a,"Extra space at top (dots)",st,"fTop",0,120,2,update);
+    rng(a,"Extra space at bottom (dots)",st,"fBot",0,120,2,update);
+    rng(a,"Extra space before each divider (dots)",st,"dUp",0,60,2,update);
+    rng(a,"Extra space after each divider (dots)",st,"dDn",0,60,2,update);
+  }
+  const rs=mk("button","danger","Reset everything");rs.type="button";
+  rs.onclick=()=>{if(confirm(tr("Reset all fields, layout and logo?"))){try{tpls[activeT]={name:tpls[activeT].name,state:DEF(),logo:null};localStorage.setItem("rcpt-templates",JSON.stringify(tpls));localStorage.removeItem("rcpt-state");localStorage.removeItem("rcpt-logo")}catch(e){}location.reload()}};
+  b.append(rs);
+}
+
+/* ---------- Import a PDF or image: preview it exactly as it will print, then print it as a bitmap ---------- */
+// IMP.srcs = full-colour source canvases (one per PDF page, or one for an image); IMP.pages = the 384-dot 1-bit result of each.
+const IMP={on:false,name:"",srcs:[],pages:[],sel:"all",trim:true,w:384,pos:"c",cut:190,dither:"0",feed:4};
+const IMP_MAXP=20,PDFJS_V="3.11.174",PDFJS_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+PDFJS_V+"/pdf.min.js",PDFJS_WORKER="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+PDFJS_V+"/pdf.worker.min.js";
+Object.assign(ID,{
+"Import":"Impor","Back to receipt":"Kembali ke struk","Import PDF / PNG":"Impor PDF / PNG","Choose PDF or image":"Pilih PDF atau gambar",
+"Pick a PDF or an image (PNG, JPG). The preview shows exactly what will be printed; press Print to send it to the printer.":"Pilih PDF atau gambar (PNG, JPG). Pratinjau menampilkan persis apa yang akan dicetak; tekan Cetak untuk mengirim ke printer.",
+"Pages to print":"Halaman yang dicetak","All pages":"Semua halaman","Page":"Halaman","page(s)":"halaman","Trim white margins":"Potong margin putih","Width (dots, max 384)":"Lebar (titik, maks 384)",
+"Blank lines after print":"Baris kosong setelah cetak","Darkness cutoff":"Batas kegelapan","Style":"Gaya","Sharp (black and white)":"Tajam (hitam putih)","Dithered (photos)":"Dithering (foto)",
+"Reading file...":"Membaca file...","Loading PDF engine...":"Memuat mesin PDF...","Could not read that file.":"File tidak dapat dibaca.","Nothing to print.":"Tidak ada yang bisa dicetak.",
+"The PDF engine could not be loaded. It needs internet the first time. PNG and JPG import works offline.":"Mesin PDF tidak dapat dimuat. Butuh internet saat pertama kali. Impor PNG dan JPG tetap bisa offline.",
+"Imported {n}. Check the preview, then press Print.":"{n} diimpor. Periksa pratinjau, lalu tekan Cetak.","Only the first {n} pages were loaded.":"Hanya {n} halaman pertama yang dimuat.",
+"Small text in a big page gets tiny on 58 mm paper. Trimming the white margins helps most.":"Teks kecil pada halaman besar akan sangat kecil di kertas 58 mm. Memotong margin putih paling membantu."
+});
+const impShown=()=>{
+  if(!IMP.on)return [];
+  const all=IMP.pages.map((p,i)=>({...p,i}));
+  return IMP.sel==="all"?all:all.filter(p=>p.i===+IMP.sel);
+};
+let pdfLibP=null;
+function loadPdfLib(){
+  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  if(pdfLibP)return pdfLibP;
+  pdfLibP=new Promise((ok,no)=>{
+    const s=document.createElement("script");s.src=PDFJS_URL;
+    s.onload=async()=>{
+      const lib=window.pdfjsLib;
+      if(!lib){no(new Error("pdf.js"));return}
+      try{   // run the worker from a same-origin blob: works from file:// and inside an Android WebView
+        const t=await (await fetch(PDFJS_WORKER)).text();
+        lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:"text/javascript"}));
+      }catch(e){lib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER}
+      ok(lib);
+    };
+    s.onerror=()=>no(new Error("pdf.js"));
+    document.head.append(s);
+  }).catch(e=>{pdfLibP=null;throw e});
+  return pdfLibP;
+}
+async function pdfToCanvases(file){
+  setStatus(tr("Loading PDF engine..."));
+  let lib;try{lib=await loadPdfLib()}catch(e){throw new Error(tr("The PDF engine could not be loaded. It needs internet the first time. PNG and JPG import works offline."))}
+  setStatus(tr("Reading file..."));
+  const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise,out=[],n=Math.min(doc.numPages,IMP_MAXP);
+  for(let i=1;i<=n;i++){
+    const pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),sc=Math.min(1152/v1.width,8000/v1.height),vp=pg.getViewport({scale:sc});   // about 3x the paper width, so shrinking to 384 dots stays sharp
+    const c=document.createElement("canvas");c.width=Math.max(1,Math.floor(vp.width));c.height=Math.max(1,Math.floor(vp.height));
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:vp}).promise;
+    out.push(c);
+  }
+  out.truncated=doc.numPages>n?n:0;
+  return out;
+}
+function imgToCanvas(file){
+  return new Promise((ok,no)=>{
+    const u=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{
+      const nw=im.naturalWidth||600,nh=im.naturalHeight||600,k=Math.min(1,3000/Math.max(nw,nh));
+      const c=document.createElement("canvas");c.width=Math.max(1,Math.round(nw*k));c.height=Math.max(1,Math.round(nh*k));
+      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);   // transparent PNGs print on white
+      x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok([c]);
+    };
+    im.onerror=()=>{URL.revokeObjectURL(u);no(new Error(tr("Could not read that image.")))};
+    im.src=u;
+  });
+}
+// bounding box of everything that is not (nearly) white, so a page full of margin shrinks to its content
+function trimBox(c){
+  const w=c.width,h=c.height,d=c.getContext("2d").getImageData(0,0,w,h).data;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++){const r=y*w*4;for(let x=0;x<w;x++){const i=r+x*4;
+    if(d[i+3]>8&&0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]<235){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}}
+  if(x1<0)return{x:0,y:0,w,h};
+  const pad=Math.round(Math.max(w,h)*0.012)+2;
+  x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+  return{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+}
+function impProcess(){
+  const cut=+IMP.cut,dither=IMP.dither==="1",w=Math.min(384,Math.max(8,Math.round(+IMP.w/8)*8));
+  IMP.pages=IMP.srcs.map(s=>{
+    const b=IMP.trim?(s.box||(s.box=trimBox(s))):{x:0,y:0,w:s.width,h:s.height};
+    const h=Math.max(1,Math.round(b.h*w/b.w)),c=document.createElement("canvas");c.width=384;c.height=h;
+    const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,384,h);
+    x.imageSmoothingEnabled=w<=b.w;x.imageSmoothingQuality="high";   // small images are enlarged without blurring (QR codes stay sharp)
+    const ox=IMP.pos==="l"?0:IMP.pos==="r"?384-w:Math.round((384-w)/2);
+    x.drawImage(s,b.x,b.y,b.w,b.h,ox,0,w,h);
+    // grey -> 1 bit (same method as the logo): hard cutoff, or Floyd-Steinberg dithering for photos
+    const img=x.getImageData(0,0,384,h),px=img.data,g=new Float32Array(384*h),bits=new Uint8Array(384*h);
+    for(let i=0;i<384*h;i++)g[i]=0.299*px[i*4]+0.587*px[i*4+1]+0.114*px[i*4+2];
+    for(let yy=0;yy<h;yy++)for(let xx=0;xx<384;xx++){
+      const i=yy*384+xx,old=g[i],nv=old<cut?0:255,e=old-nv;
+      bits[i]=nv?0:1;
+      if(dither){
+        if(xx+1<384)g[i+1]+=e*7/16;
+        if(yy+1<h){if(xx>0)g[i+383]+=e*3/16;g[i+384]+=e*5/16;if(xx+1<384)g[i+385]+=e/16}
+      }
+      px[i*4]=px[i*4+1]=px[i*4+2]=nv;px[i*4+3]=255;
+    }
+    x.putImageData(img,0,0);
+    return{cv:c,bits,h};
+  });
+  if(IMP.sel!=="all"&&!IMP.pages[+IMP.sel])IMP.sel="all";
+}
+function renderImport(){
+  const p=$("paper");p.textContent="";dragRows={};
+  const many=IMP.pages.length>1&&IMP.sel==="all";
+  impShown().forEach(pg=>{
+    if(many){const t=mk("div",null,tr("Page")+" "+(pg.i+1)+" / "+IMP.pages.length);t.style.cssText="font:11px/1.8 system-ui,sans-serif;color:#888;white-space:normal;text-align:center";p.append(t)}
+    pg.cv.style.cssText="display:block;width:100%";p.append(pg.cv);
+  });
+}
+function importBytes(){
+  const by=[ESC,0x40,ESC,0x33,st.lh],gap=n=>{for(;n>0;n-=255)by.push(ESC,0x4A,Math.min(255,n))};
+  const pgs=impShown();
+  pgs.forEach((pg,k)=>{imgBytes(pg.bits,384,pg.h).forEach(b=>by.push(b));if(k<pgs.length-1)gap(24)});
+  gap(Math.max(0,Math.round(+IMP.feed||0))*st.lh);
+  by.push(ESC,0x33,st.lh);
+  return new Uint8Array(by);
+}
+function impSync(){$("impbar").hidden=!IMP.on;$("impname").textContent=IMP.on?IMP.name:""}
+async function importFile(file){
+  try{
+    const isPdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name);
+    setStatus(tr("Reading file..."));
+    const srcs=isPdf?await pdfToCanvases(file):await imgToCanvas(file);
+    if(!srcs.length)throw new Error(tr("Could not read that file."));
+    IMP.name=file.name;IMP.srcs=srcs;IMP.on=true;IMP.sel="all";
+    impProcess();impSync();rebuild();
+    setStatus(tr("Imported {n}. Check the preview, then press Print.").replace("{n}",file.name)+(srcs.truncated?" "+tr("Only the first {n} pages were loaded.").replace("{n}",srcs.truncated):""));
+  }catch(e){setStatus((e&&e.message)||tr("Could not read that file."),true)}
+}
+function clearImport(){
+  IMP.on=false;IMP.srcs=[];IMP.pages=[];IMP.name="";IMP.sel="all";
+  impSync();rebuild();setStatus(tr(device&&device.gatt&&device.gatt.connected?"Connected to {n}. Ready to print.":IDLE).replace("{n}",device?device.name||"printer":""));
+}
+function importSection(){
+  const b=sec("Import PDF / PNG",IMP.on);
+  const pick=mk("button","primary","Choose PDF or image");pick.type="button";pick.onclick=()=>$("impfile").click();
+  b.append(pick,mk("p","hint","Pick a PDF or an image (PNG, JPG). The preview shows exactly what will be printed; press Print to send it to the printer."));
+  if(!IMP.on)return;
+  const redraw=()=>{impProcess();render()};
+  b.append(mk("p","hint",IMP.name+" · "+IMP.srcs.length+" "+tr("page(s)")));
+  if(IMP.srcs.length>1)sel(b,"Pages to print",IMP,"sel",[["all","All pages"],...IMP.srcs.map((_,i)=>[String(i),tr("Page")+" "+(i+1)])],render);
+  chk(b,"Trim white margins",IMP,"trim",redraw);
+  rng(b,"Width (dots, max 384)",IMP,"w",96,384,8,redraw);
+  ctlRow(b,"Position",IMP,"pos",null);   // left / center / right: re-process after the shared handler has updated IMP.pos
+  b.lastElementChild.querySelectorAll("button").forEach(x=>x.addEventListener("click",redraw));
+  num(b,"Blank lines after print",IMP,"feed",0,10);
+  b.append(mk("p","hint","Small text in a big page gets tiny on 58 mm paper. Trimming the white margins helps most."));
+  const a=adv(b);
+  rng(a,"Darkness cutoff",IMP,"cut",1,254,1,redraw);
+  sel(a,"Style",IMP,"dither",[["0","Sharp (black and white)"],["1","Dithered (photos)"]],redraw);
+}
+$("ximp").onclick=()=>$("impfile").click();
+$("impfile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)importFile(f)};
+$("impback").onclick=clearImport;
+
+/* ---------- Web Bluetooth ---------- */
+const SERVICES=["000018f0-0000-1000-8000-00805f9b34fb","0000ff00-0000-1000-8000-00805f9b34fb","e7810a71-73ae-499d-8c15-faa9aef0c3f2","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
+let device=null,chr=null;
+const setStatus=(m,err)=>{$("status").textContent=m;$("status").className=err?"err":""};
+const setUI=on=>{$("print").disabled=!on;$("disconnect").disabled=!on;$("connect").disabled=on};
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* Connect to GATT, discover a writable characteristic. Retries because many
+   cheap thermal printers drop the first connection right after it opens. */
+async function openGatt(){
+  let lastErr;
+  for(let attempt=1;attempt<=3;attempt++){
+    try{
+      if(attempt>1){
+        setStatus(tr("Retrying connection ({n}/3)...").replace("{n}",attempt));
+        try{if(device.gatt.connected)device.gatt.disconnect()}catch(e){}
+        await sleep(600*attempt);
+      }
+      const server=await device.gatt.connect();
+      await sleep(400); /* let the printer settle before service discovery */
+      let found=null;
+      /* try known services one by one (more reliable than getPrimaryServices) */
+      for(const u of SERVICES){
+        let svc;
+        try{svc=await server.getPrimaryService(u)}catch(e){
+          if(!device.gatt.connected)throw e; /* real drop -> retry */
+          continue; /* service just not on this printer */
+        }
+        for(const c of await svc.getCharacteristics()){
+          if(c.properties.write||c.properties.writeWithoutResponse){found=c;break}
+        }
+        if(found)break;
+      }
+      /* fallback: scan everything */
+      if(!found){
+        for(const svc of await server.getPrimaryServices()){
+          for(const c of await svc.getCharacteristics()){
+            if(c.properties.write||c.properties.writeWithoutResponse){found=c;break}
+          }
+          if(found)break;
+        }
+      }
+      if(!found)throw new Error(tr("No writable characteristic found on this device."));
+      return found;
+    }catch(e){
+      lastErr=e;
+      if(/writable characteristic/i.test(e.message))throw e; /* retry won't help */
+    }
+  }
+  throw lastErr;
+}
+
+async function pickDevice(){
+  const dev=await navigator.bluetooth.requestDevice({
+    filters:[{namePrefix:"RPP"},{namePrefix:"RP"},{namePrefix:"MTP"},{namePrefix:"PT-"}],
+    optionalServices:SERVICES
+  }).catch(e=>{if(e.name==="NotFoundError")throw e;
+    return navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SERVICES})});
+  dev.addEventListener("gattserverdisconnected",()=>{chr=null;setUI(false);setStatus(tr("Printer disconnected."))});
+  return dev;
+}
+
+async function connectPrinter(){
+  if(!navigator.bluetooth){setStatus(tr("Web Bluetooth is not available here. Use Chrome or Edge over HTTPS or localhost."),true);return}
+  try{
+    /* 1) after a drop, first try the printer we already know (no picker) */
+    if(device){
+      try{
+        setStatus(tr("Reconnecting to printer..."));
+        chr=await openGatt();
+        setUI(true);setStatus(tr("Connected to {n}. Ready to print.").replace("{n}",device.name||"printer"));
+        return;
+      }catch(e){chr=null;try{device.gatt.disconnect()}catch(_){}}
+    }
+    /* 2) otherwise let the user choose */
+    setStatus(tr("Choose your printer (RPP02N) from the list..."));
+    device=await pickDevice();
+    setStatus(tr("Connecting to {n}...").replace("{n}",device.name||"printer"));
+    chr=await openGatt();
+    setUI(true);setStatus(tr("Connected to {n}. Ready to print.").replace("{n}",device.name||"printer"));
+  }catch(e){
+    chr=null;setUI(false);
+    let msg=e.message||String(e);
+    if(/GATT Server is disconnected|Cannot retrieve services|NetworkError|Connection attempt failed/i.test(msg))
+      msg=tr("Printer keeps dropping the connection. Turn the printer off and on, close other apps connected to it, then try again.");
+    setStatus(e.name==="NotFoundError"?tr("No printer selected."):tr("Connection failed:")+" "+msg,true);
+  }
+}
+
+/* Re-open the link if the printer went to sleep between prints */
+async function ensureConnected(){
+  if(chr&&device&&device.gatt.connected)return true;
+  if(!device)return false;
+  setStatus(tr("Reconnecting to printer..."));
+  chr=await openGatt();
+  setUI(true);
+  return true;
+}
+async function printReceipt(){
+  if(!device){setStatus(tr("Connect a printer first."),true);return}
+  try{
+    $("print").disabled=true;
+    await ensureConnected();
+    setStatus(tr("Printing..."));
+    if(IMP.on&&!impShown().length)throw new Error(tr("Nothing to print."));
+    const data=IMP.on?importBytes():toBytes(),CH=100;
+    for(let i=0;i<data.length;i+=CH){
+      if(data.length>6000&&(i/CH)%25===0)setStatus(tr("Printing...")+" "+Math.round(i*100/data.length)+"%");
+      const part=data.slice(i,i+CH);
+      if(chr.properties.writeWithoutResponse)await chr.writeValueWithoutResponse(part);
+      else await chr.writeValue(part);
+      await new Promise(r=>setTimeout(r,30));
+    }
+    setStatus(tr("Sent {n} bytes to the printer.").replace("{n}",data.length));
+  }catch(e){setStatus(tr("Print failed:")+" "+e.message,true)}
+  finally{$("print").disabled=!chr}
+}
+$("connect").onclick=connectPrinter;
+$("print").onclick=printReceipt;
+$("disconnect").onclick=()=>{if(device&&device.gatt.connected)device.gatt.disconnect()};
+
+/* ---------- Start ---------- */
+buildForm();
+drawExtras();
+$("lang").onchange=()=>{st.lang=$("lang").value;rebuild()};
+applyStatic();
+update();
+try{const saved=localStorage.getItem("rcpt-logo");if(saved)loadLogo(saved,false)}catch(e){}
+</script>
+</body>
+</html>
